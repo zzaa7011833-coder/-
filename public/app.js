@@ -63,6 +63,18 @@
   };
   const CROWN = '<svg viewBox="0 0 24 24"><path d="M4 17h16l1.2-9.4-5 3.4L12 5 7.8 11 2.8 7.6 4 17z" fill="currentColor"/></svg>';
   const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 2.6c.7 2.5-.4 3.8-1.8 5.3C8.7 9.5 7.2 11.2 7.2 13.6A4.8 4.8 0 0 0 12 18.4a4.8 4.8 0 0 0 4.8-4.8c0-1.7-.7-2.9-1.6-4.1-.4.9-1 1.6-1.9 1.8.6-2.7.4-6-1.3-8.7z"/></svg>';
+  // الأيام بالكلام بدل الكسر: «لسه» / «يوم واحد» / «يومين» / «٦ أيام» / «٢٣ يوم»
+  const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+  function daysWord(n) {
+    const k = Number(n) || 0;
+    if (k <= 0) return 'لسه';
+    if (k === 1) return 'يوم واحد';
+    if (k === 2) return 'يومين';
+    if (k <= 10) return `${arNum(k)} أيام`;
+    return `${arNum(k)} يوم`;
+  }
+
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* ---------------- api ---------------- */
@@ -861,7 +873,7 @@
         <div class="pstat ${p.count ? '' : 'off'}">
           <span class="nm">${esc(p.name)}</span>
           <span class="d">${p.count
-            ? `<b class="num">${p.count}</b> من ٣٠<i>آخر مرة ${esc(p.lastLabel)}</i>`
+            ? `<b>${daysWord(p.count)}</b><i>آخر مرة ${esc(p.lastLabel)}</i>`
             : 'لسه'}</span>
         </div>`).join('')}` : ''}
 
@@ -933,6 +945,11 @@
       ${g ? '<button class="btn btn-danger rise" style="--i:3;margin-top:10px" data-act="toggleLeave">اخرج من المجموعة</button>' : ''}
 
       <div class="note">المواقيت محسوبة للقاهرة بطريقة الهيئة المصرية العامة للمساحة، من غير إنترنت.<br>صلاتي · نسخة 1.0</div>
+
+      <div class="sig rise" style="--i:4">
+        <div class="sig-name">زياد أحمد</div>
+        <div class="sig-line">مش محتاج منكم فلوس، بس ادعوا لي دعوة</div>
+      </div>
     `;
   }
 
