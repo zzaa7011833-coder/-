@@ -47,7 +47,7 @@ function check(c, m) { if (c) { pass += 1; console.log('PASS', m); } else { fail
   const msg = Stats.message(app, today);
   for (const name of ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) check(msg.includes(name), `الرسالة فيها ${name}`);
   check(/العصر: لسه/.test(msg), 'العصر مكتوب جنبه «لسه»');
-  check(/الفجر: <b>2<\/b> سجّلوها/.test(msg), 'الفجر مكتوب كام سجّلها');
+  check(/الفجر: سجّلها <b>2<\/b> من الأعضاء/.test(msg), 'الفجر مكتوب كام سجّلها وبوضوح');
   check(/آخر واحد/.test(msg), 'ومكتوب معناها: آخر واحد سجّلها امتى');
   check(!msg.includes('زياد') && !msg.includes('مريم'), 'مفيش أسماء');
 

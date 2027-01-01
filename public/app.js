@@ -678,6 +678,15 @@
       ? Math.round((week.reduce((a, r) => a + (r.groupTotal || 0), 0) / (g.members.length * 35)) * 100)
       : 0;
     const HUE = { fajr: '#6aa8ff', dhuhr: '#f5c86b', asr: '#ff9d6b', maghrib: '#ff6b8a', isha: '#8b7bff' };
+    // بدل الكسر: كلام واضح
+    const AR = { 3: '٣', 4: '٤', 5: '٥', 6: '٦' };
+    const daysWords = (n) => {
+      if (n >= 7) return 'كل يوم';
+      if (n === 2) return 'يومين';
+      if (n === 1) return 'يوم واحد';
+      if (n === 0) return 'لسه';
+      return `${AR[n] || n} أيام`;
+    };
 
     el.innerHTML = `
       ${groupStrip()}
@@ -721,11 +730,12 @@
               <span class="pnm">${esc(p.name)}</span>
               <span class="psub">${n ? (mp.lastLabel ? 'آخر مرة ' + esc(mp.lastLabel) : 'مسجّلة') : 'ولا مرة الأسبوع ده'}</span>
             </span>
-            ${n ? `<span class="pbadge"><b class="num">${n}</b><i>من 7</i></span>`
-                : '<span class="pnone">لسه</span>'}
+            <span class="pdays ${n ? '' : 'none'}">${daysWords(n)}</span>
           </div>`;
         }).join('')}
       </div>
+
+      <div class="wnote">عدد الأيام اللي سجلت فيها الصلاة الأسبوع ده</div>
 
       <div class="wsec">الخريطة · صلاة × يوم</div>
       <div class="card wgrid rise" style="--i:8">
@@ -738,6 +748,10 @@
             <span class="gn">${esc(p.name)}</span>
             ${week.map((r) => `<span class="gc ${r.marks[p.key] ? 'on' : ''} ${r.today ? 'today' : ''}"></span>`).join('')}
           </div>`).join('')}
+        <div class="glegend">
+          <span class="sw on"></span><span>مليان = سجلتها</span>
+          <span class="sw"></span><span>فاضي = لسه</span>
+        </div>
       </div>
 
       ${g ? `
@@ -749,7 +763,7 @@
         <div class="cmpbar g"><i style="width:${Math.min(100, gPct)}%"></i></div>
       </div>` : ''}
 
-      <div class="note" style="margin-bottom:96px">العدّاد جنب كل صلاة معناه كام يوم من آخر 7.</div>
+      <div class="note" style="margin-bottom:96px">الأرقام دي من آخر ٧ أيام.</div>
     `;
   }
 
