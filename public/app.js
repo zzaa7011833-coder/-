@@ -1,7 +1,28 @@
 (() => {
   'use strict';
 
-  const tg = (window.Telegram && window.Telegram.WebApp) || null;
+  let tg = (window.Telegram && window.Telegram.WebApp) || null;
+
+  // مكتبة تلجرام بتتحمّل من نت خارجي؛ لو اتأخرت أو الشبكة قطعتها الصفحة لازم
+  // تفضل شغالة، فبنحمّلها بعد ما نرسم وبمهلة قصيرة بدل ما نستناها في <head>.
+  function loadTg() {
+    if (window.Telegram && window.Telegram.WebApp) return Promise.resolve(window.Telegram.WebApp);
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        resolve((window.Telegram && window.Telegram.WebApp) || null);
+      };
+      const s = document.createElement('script');
+      s.src = 'https://telegram.org/js/telegram-web-app.js';
+      s.async = true;
+      s.onload = done;
+      s.onerror = done;
+      document.head.appendChild(s);
+      setTimeout(done, 2500);
+    });
+  }
   const $ = (sel, root) => (root || document).querySelector(sel);
   const stage = $('#stage');
   const tabsEl = $('#tabs');
@@ -636,6 +657,8 @@
     const tabParam = params.get('t');
     if (tabParam && ['today', 'group', 'week', 'me'].includes(tabParam)) S.screen = tabParam;
 
+    if (!tg) tg = await loadTg();
+
     try {
       if (tg) {
         tg.ready();
@@ -649,7 +672,10 @@
       await load();
     } catch (e) {
       bootEl.classList.add('hide');
-      stage.innerHTML = `<div class="gate"><div class="brand"><h1>محتاج تفتحني من تلجرام</h1><p>افتح البوت ودوس على «افتح التطبيق».</p></div></div>`;
+      const noAuth = !(tg && tg.initData) && !S.dev;
+      stage.innerHTML = noAuth
+        ? '<div class="gate"><div class="brand"><h1>محتاج تفتحني من تلجرام</h1><p>افتح البوت ودوس على «افتح التطبيق».</p></div></div>'
+        : '<div class="gate"><div class="brand"><h1>النت قطع</h1><p>اقفل التطبيق وافتحه تاني من البوت.</p></div></div>';
     }
   }
 
