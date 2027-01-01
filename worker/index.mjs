@@ -23,7 +23,7 @@ function getApp(env) {
     })
     : null;
   app = createApp({
-    token: 'web-only',
+    token: env.TELEGRAM_BOT_TOKEN || 'web-only',
     dbPath: '/tmp/db.json',
     noFs: true,
     timeZone: env.TIMEZONE || 'Africa/Cairo',

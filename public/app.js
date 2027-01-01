@@ -47,9 +47,11 @@
     today: '<svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>',
     group: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.4c2.2.6 3.5 2.1 3.5 4.1"/></svg>',
     week: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+    qada: '<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.2"/><path d="M4.5 4.5l2.2 2.2"/></svg>',
     me: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c0-3.8 3.4-6 7.5-6s7.5 2.2 7.5 6"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.6"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg>',
   };
   const P_ICON = {
     fajr: '<svg viewBox="0 0 24 24"><path d="M12 4v3M5.6 6.6l2 2M18.4 6.6l-2 2M3 15h18M6 15a6 6 0 0 1 12 0"/><path d="M2 19h20"/></svg>',
@@ -163,6 +165,9 @@
     const d = S.data;
     if (!d) return;
     bootEl.classList.add('hide');
+    // شاشة الدخول كانت جوه #stage، لازم تتشال بعد ما ندخل
+    const gate = stage.querySelector(':scope > .gate');
+    if (gate) gate.remove();
     if (!d.group) {
       S.screen = 'gate';
       tabsEl.hidden = true;
@@ -177,6 +182,7 @@
     if (S.screen === 'today') renderToday();
     if (S.screen === 'group') renderGroup();
     if (S.screen === 'week') renderWeek();
+    if (S.screen === 'qada') renderQada();
     if (S.screen === 'me') renderMe();
     show(S.screen, true);
     markTabs();
@@ -200,7 +206,7 @@
   }
 
   function markTabs() {
-    const order = ['today', 'group', 'week', 'me'];
+    const order = ['today', 'group', 'week', 'qada', 'me'];
     tabsEl.querySelectorAll('.tab').forEach((b, i) => {
       b.classList.toggle('on', b.dataset.screen === S.screen);
       if (!b.dataset.icon) {
@@ -211,7 +217,7 @@
     const idx = Math.max(0, order.indexOf(S.screen));
     const ind = $('#tabInd');
     const w = tabsEl.clientWidth - 28;
-    const step = w / 4;
+    const step = w / order.length;
     // RTL: أول تاب على اليمين
     ind.style.width = step - 10 + 'px';
     ind.style.transform = `translateX(${-(idx * step) - (step / 2 - (step - 10) / 2) + (w / 2 - step / 2)}px)`;
@@ -247,6 +253,7 @@
       });
       if (!res.ok) { renderLogin('الكود غلط أو خلص. ابعت /web تاني.'); return; }
       const j = await res.json();
+      stage.innerHTML = '';   // شيل شاشة الدخول قبل ما نرسم التطبيق
       apply(j.state);
       render();
     } catch (e) {
@@ -372,16 +379,42 @@
       <div class="plist">
         ${d.prayers.map((p, i) => {
           const done = t.marks[p.key];
+          const st = (t.states && t.states[p.key]) || null;
+          const at = t.times[p.key].at;
+          const open = !!(at && at <= now());
+          const late = st === 'qada';
+          const madeUp = st === 'done';
           const isNext = p.key === nextKey && !done;
-          return `
-          <button class="pray ${done ? 'done' : ''} ${isNext ? 'now' : ''} rise" style="--i:${3 + i}" data-act="mark" data-key="${p.key}">
+          let cls = '';
+          let sub = 'يخلص ' + esc(t.times[p.key].endLabel);
+          let act = 'mark';
+          let icon = ICONS.plus;
+          let attr = '';
+          if (done) { cls = 'done'; sub = 'تم التسجيل'; icon = ICONS.check; }
+          else if (madeUp) { cls = 'done'; sub = 'قضيتها'; icon = ICONS.check; attr = `data-act="qada-done" data-date="${t.date}"`; }
+          else if (late) { cls = 'qada'; sub = 'فاتت · سجّلها قضاء'; icon = ICONS.check; attr = `data-act="qada-done" data-date="${t.date}"`; }
+          else if (!open) { cls = 'locked'; sub = 'لسه ما أذّنش'; attr = 'disabled'; }
+          if (attr === 'disabled') {
+            return `
+          <div class="pray locked ${isNext ? 'now' : ''} rise" style="--i:${3 + i}">
             <span class="tile">${P_ICON[p.key]}</span>
             <span class="mid">
               <span class="nm">${esc(p.name)}</span>
-              <span class="sub">${done ? 'تم التسجيل' : 'يخلص ' + esc(t.times[p.key].endLabel)}</span>
+              <span class="sub">${sub}</span>
             </span>
             <span class="tm num">${esc(t.times[p.key].label)}</span>
-            <span class="go">${done ? ICONS.check : ICONS.plus}</span>
+            <span class="go">${ICONS.lock}</span>
+          </div>`;
+          }
+          return `
+          <button class="pray ${cls} ${isNext ? 'now' : ''} rise" style="--i:${3 + i}" data-act="${act}" data-key="${p.key}" ${attr}>
+            <span class="tile">${P_ICON[p.key]}</span>
+            <span class="mid">
+              <span class="nm">${esc(p.name)}</span>
+              <span class="sub">${sub}</span>
+            </span>
+            <span class="tm num">${esc(t.times[p.key].label)}</span>
+            <span class="go">${icon}</span>
           </button>`;
         }).join('')}
       </div>
@@ -397,6 +430,48 @@
       }
       S.focusPrayer = null;
     }
+  }
+
+  /* ---------------- قضاء ---------------- */
+  function qadaLabel(r) {
+    if (r.today) return 'النهارده · فاتت ' + r.endLabel;
+    if (r.yesterday) return 'امبارح · خلصت ' + r.endLabel;
+    const parts = String(r.date || '').split('-');
+    return `${parts[2]}/${parts[1]} · خلصت ${r.endLabel}`;
+  }
+
+  function renderQada() {
+    const d = S.data;
+    const q = d.qada || { owed: [], owedCount: 0, doneCount: 0 };
+    const el = ensureScreen('qada');
+    el.innerHTML = `
+      <div class="head rise" style="--i:0">
+        <div class="avatar">${esc(initials(d.me.name))}</div>
+        <div class="txt">
+          <div class="hi">قضاء</div>
+          <div class="dt">${q.owedCount ? `${q.owedCount} ${q.owedCount === 1 ? 'صلاة عليك' : 'صلوات عليك'}` : 'مفيش عليك حاجة'}</div>
+        </div>
+        <div class="pill">${q.doneCount} قضيت</div>
+      </div>
+
+      ${q.owed.length ? `<div class="plist">
+        ${q.owed.map((r, i) => `
+          <div class="pray qrow rise" style="--i:${1 + i}">
+            <span class="tile">${P_ICON[r.key]}</span>
+            <span class="mid">
+              <span class="nm">${esc(r.name)}</span>
+              <span class="sub">${esc(qadaLabel(r))}</span>
+            </span>
+            <button class="btn btn-ghost small" data-act="qada-done" data-key="${r.key}" data-date="${r.date}">قضيتها</button>
+          </div>`).join('')}
+      </div>` : `
+      <div class="card rise" style="--i:1">
+        <div class="flame">${ICONS.check}</div>
+        <div><div class="v">كله متقضّي</div><div class="k">مفيش صلوات فايتة عليك</div></div>
+      </div>`}
+
+      <div class="note">أي صلاة بتفوت من غير تسجيل بتتحوّل هنا قضاء، وبتفضل لحد ما تدوس «قضيتها». القضاء مش بيتحسب في عدّاد النهارده ولا في السلسلة.</div>
+    `;
   }
 
   /* ---------------- group ---------------- */
@@ -590,6 +665,11 @@
       S.justDone = null;
       return;
     }
+    if (a === 'qada-done') {
+      haptic('ok');
+      await act('qada-done', { key: btn.dataset.key, date: btn.dataset.date || S.data.today.date });
+      return;
+    }
     if (a === 'copy') {
       const code = S.data.group.code;
       try { await navigator.clipboard.writeText(code); toast('اتنسخ الكود'); }
@@ -693,7 +773,7 @@
     }
     if (S.focusPrayer) S.screen = 'today';
     const tabParam = params.get('t');
-    if (tabParam && ['today', 'group', 'week', 'me'].includes(tabParam)) S.screen = tabParam;
+    if (tabParam && ['today', 'group', 'week', 'qada', 'me'].includes(tabParam)) S.screen = tabParam;
 
     if (!tg) tg = await loadTg();
     const browserDoor = !(tg && tg.initData) && !S.dev;
@@ -707,7 +787,15 @@
       }
     } catch (_) {}
 
-    if (browserDoor) { renderLogin(null); return; }
+    if (browserDoor) {
+      // لو عنده جلسة محفوظة من قبل، بندخله على طول من غير كود
+      try {
+        await load();
+        return;
+      } catch (_) { /* مفيش جلسة صالحة */ }
+      renderLogin(null);
+      return;
+    }
 
     try {
       await load();

@@ -1,5 +1,5 @@
 {
-  "name": "salati",
+  "name": "app",
   "main": "worker/index.mjs",
   "compatibility_date": "2024-09-23",
   "compatibility_flags": ["nodejs_compat"],
@@ -9,6 +9,8 @@
   },
   "vars": {
     "TIMEZONE": "Africa/Cairo",
-    "UPSTASH_KEY": "salah:db"
+    "UPSTASH_KEY": "salah:db",
+    "UPSTASH_REDIS_REST_URL": "https://enabled-squid-267168.upstash.io",
+    "PUBLIC_URL": "https://app.salati-eg.workers.dev"
   }
 }
