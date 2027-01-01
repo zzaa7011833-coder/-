@@ -132,7 +132,15 @@ export default {
       return runApi(env, request);
     }
     if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
-      return env.ASSETS.fetch(request);
+      const res = await env.ASSETS.fetch(request);
+      // الصفحة والملفات الأساسية ما تتفضلش في كاش المتصفح: أي نشر جديد يوصل على طول
+      const p = url.pathname;
+      const headers = new Headers(res.headers);
+      if (p === '/' || p === '/index.html') headers.set('cache-control', 'no-store');
+      else if (p === '/app.js' || p === '/styles.css' || p === '/sw.js' || p === '/manifest.webmanifest') {
+        headers.set('cache-control', 'no-cache');
+      }
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
     return new Response('not found', { status: 404 });
   },

@@ -5,7 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#05060c">
 <title>صلاتي</title>
-<link rel="stylesheet" href="/styles.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="application-name" content="صلاتي">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="صلاتي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://telegram.org" crossorigin>
+<!-- أول رسمة بتحصل من غير ما نستنى styles.css: هيكل الشاشة على طول بدل صفحة فاضية -->
+<style>
+  html,body{margin:0;height:100%;background:#05060c;color:#eef1ff;
+    font-family:Tajawal,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .boot{position:fixed;inset:0;z-index:40;background:#05060c;padding:18px 16px;
+    display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .sk{background:linear-gradient(180deg,rgba(23,27,48,.66),rgba(11,14,26,.74));
+    border:1px solid rgba(255,255,255,.07);border-radius:22px;position:relative;overflow:hidden}
+  .sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.055),transparent);
+    animation:skshine 1.4s ease-in-out infinite}
+  @keyframes skshine{100%{transform:translateX(100%)}}
+  .sk-top-txt{display:flex;align-items:baseline;gap:8px;padding:2px 4px 4px}
+  .sk-top-txt b{font-size:19px;font-weight:800;color:#eef1ff}
+  .sk-top-txt span{font-size:12px;color:#6a7396}
+  .sk-top{height:44px;border-radius:14px}
+  .sk-ring{width:196px;height:196px;border-radius:50%;margin:14px auto 6px;
+    border:14px solid rgba(255,255,255,.055);border-top-color:rgba(124,92,255,.5);
+    animation:skspin 2.4s linear infinite}
+  @keyframes skspin{to{transform:rotate(360deg)}}
+  .sk-card{height:66px}
+  .sk-row{height:62px}
+</style>
+<!-- الستايل الكامل مش بيوقف أول رسمة: الهيكل بيطلع من الستايل اللي فوق، والملف بيكمّل بعدين -->
+<link rel="stylesheet" href="/styles.css" media="print" onload="this.media='all';this.onload=null">
+<noscript><link rel="stylesheet" href="/styles.css"></noscript>
+<script async src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- جوه تلجرام بيانات الفتح بتبقى في اللينك: بنبدأ طلب البيانات دلوقتي، مش بعد ما app.js ينزل -->
+<script>
+(function () {
+  try {
+    var h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return;
+    var d = new URLSearchParams(h).get('tgWebAppData') || '';
+    if (!/(^|&)user=/.test(d)) return;
+    window.__salahInit = d;
+    window.__salahEarly = fetch('/api/state', { headers: { 'x-init-data': d } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
   <div class="sky">
@@ -27,7 +77,17 @@
   </nav>
 
   <div id="toast" class="toast"></div>
-  <div id="boot" class="boot"><div class="boot-ring"></div></div>
+  <div id="boot" class="boot">
+    <div class="sk-top-txt"><b>صلاتي</b><span>بنجهّز يومك…</span></div>
+    <div class="sk sk-top"></div>
+    <div class="sk-ring"></div>
+    <div class="sk sk-card"></div>
+    <div class="sk sk-row"></div>
+    <div class="sk sk-row"></div>
+    <div class="sk sk-row"></div>
+    <div class="sk sk-row"></div>
+    <div class="sk sk-row"></div>
+  </div>
 
   <script src="/app.js"></script>
 </body>

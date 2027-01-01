@@ -5,22 +5,46 @@
 
   // مكتبة تلجرام بتتحمّل من نت خارجي؛ لو اتأخرت أو الشبكة قطعتها الصفحة لازم
   // تفضل شغالة، فبنحمّلها بعد ما نرسم وبمهلة قصيرة بدل ما نستناها في <head>.
-  function loadTg() {
+  // تلجرام بتحط بيانات الفتح في اللينك نفسه (#tgWebAppData=...)، فبنقدر نبدأ
+  // طلب البيانات من غير ما نستنى سكربت تلجرام ينزل. لو مش موجود بنستنى السكربت.
+  function initDataFromHash() {
+    try {
+      const h = String(location.hash || '').replace(/^#/, '');
+      if (!h) return '';
+      const q = new URLSearchParams(h);
+      const raw = q.get('tgWebAppData') || '';
+      return /(^|&)user=/.test(raw) ? raw : '';
+    } catch (_) { return ''; }
+  }
+
+  function loadTg(capMs) {
     if (window.Telegram && window.Telegram.WebApp) return Promise.resolve(window.Telegram.WebApp);
     return new Promise((resolve) => {
       let settled = false;
       const done = () => {
         if (settled) return;
         settled = true;
+        clearInterval(poll);
+        clearTimeout(cap);
         resolve((window.Telegram && window.Telegram.WebApp) || null);
       };
-      const s = document.createElement('script');
-      s.src = 'https://telegram.org/js/telegram-web-app.js';
-      s.async = true;
-      s.onload = done;
-      s.onerror = done;
-      document.head.appendChild(s);
-      setTimeout(done, 2500);
+      // سكربت تلجرام بقى في <head> فبيتنزّل من أول الصفحة، مش بعد app.js
+      const tag = document.querySelector('script[src*="telegram-web-app.js"]');
+      if (tag) {
+        tag.addEventListener('load', done);
+        tag.addEventListener('error', done);
+      } else {
+        const s = document.createElement('script');
+        s.src = 'https://telegram.org/js/telegram-web-app.js';
+        s.async = true;
+        s.onload = done;
+        s.onerror = done;
+        document.head.appendChild(s);
+      }
+      const poll = setInterval(() => {
+        if (window.Telegram && window.Telegram.WebApp) done();
+      }, 40);
+      const cap = setTimeout(done, capMs || 2500);
     });
   }
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -42,6 +66,16 @@
     noticeOpen: false,
     cityOpen: false,
     focusPrayer: null,
+    guest: false,
+    guestRaw: null,
+    codeOpen: false,
+    codeWhy: '',
+    linkToken: null,
+    linkUrl: '',
+    linkWait: false,
+    linkMsg: '',
+    codeFallback: false,
+    initData: '',
   };
 
   const ICONS = {
@@ -86,7 +120,8 @@
   }
   async function api(path, body, extra) {
     const headers = { 'content-type': 'application/json' };
-    if (tg && tg.initData) headers['x-init-data'] = tg.initData;
+    const init = S.initData || (tg && tg.initData);
+    if (init) headers['x-init-data'] = init;
     const res = await fetch(path + qs(extra), {
       method: body ? 'POST' : 'GET',
       headers,
@@ -123,6 +158,247 @@
     S.data = next;
     S.skew = next.serverNow - Date.now();
     render();
+  }
+
+  /* ---------------- وضع الضيف: من غير حساب، والتسجيل على الجهاز ---------------- */
+  const GKEY = 'salah.guest';
+  function loadGuest() {
+    try {
+      const g = JSON.parse(localStorage.getItem(GKEY) || '{}');
+      return g && typeof g === 'object' ? g : {};
+    } catch (_) { return {}; }
+  }
+  function saveGuest(g) { try { localStorage.setItem(GKEY, JSON.stringify(g)); } catch (_) {} }
+  function addDaysKey(key, n) {
+    const [y, m, d] = String(key).split('-').map(Number);
+    const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+    dt.setUTCDate(dt.getUTCDate() + n);
+    return dt.toISOString().slice(0, 10);
+  }
+  function guestStreak(marks, todayKey, prayers) {
+    const complete = (k) => {
+      const day = marks[k] || {};
+      return prayers.length > 0 && prayers.every((p) => day[p.key]);
+    };
+    let k = todayKey;
+    if (!complete(k)) k = addDaysKey(k, -1);
+    let n = 0;
+    while (complete(k)) { n += 1; k = addDaysKey(k, -1); }
+    return n;
+  }
+  function guestLastLabel(dateKey, todayKey) {
+    if (dateKey === todayKey) return 'النهارده';
+    if (dateKey === addDaysKey(todayKey, -1)) return 'امبارح';
+    const [, m, d] = dateKey.split('-').map(Number);
+    return `${arNum(d)}/${arNum(m)}`;
+  }
+  // بنحسب كل الأرقام من تسجيلات الجهاز، عشان الشاشة تقول الحقيقة مش رقم من السيرفر
+  function applyGuest(raw) {
+    const st = raw || S.guestRaw;
+    if (!st) return;
+    const g = loadGuest();
+    const marks = g.marks || {};
+    const prayers = st.prayers || [];
+    const todayKey = st.today.date;
+    const tm = marks[todayKey] || {};
+    st.today.marks = st.today.marks || {};
+    st.today.states = st.today.states || {};
+    let count = 0;
+    for (const p of prayers) {
+      const on = !!tm[p.key];
+      st.today.marks[p.key] = on;
+      st.today.states[p.key] = on ? 'prayed' : null;
+      if (on) count += 1;
+    }
+    st.today.count = count;
+    st.today.streak = guestStreak(marks, todayKey, prayers);
+    (st.week || []).forEach((row) => {
+      const rm = marks[row.date] || {};
+      row.marks = {};
+      let c = 0;
+      for (const p of prayers) {
+        const on = !!rm[p.key];
+        row.marks[p.key] = on;
+        if (on) c += 1;
+      }
+      row.count = c;
+    });
+    st.myPrayers = prayers.map((p) => {
+      let n = 0;
+      let last = '';
+      for (let i = 0; i < 30; i += 1) {
+        const k = addDaysKey(todayKey, -i);
+        if ((marks[k] || {})[p.key]) { n += 1; if (!last) last = k; }
+      }
+      return { key: p.key, name: p.name, count: n, lastLabel: last ? guestLastLabel(last, todayKey) : '' };
+    });
+    S.guest = true;
+    S.guestRaw = st;
+    S.data = st;
+    S.skew = st.serverNow - Date.now();
+    render();
+  }
+  async function startGuest() {
+    const g = loadGuest();
+    const j = await api('/api/guest', null, g.city ? `city=${encodeURIComponent(g.city)}` : '');
+    if (!j || !j.state) throw new Error('guest');
+    applyGuest(j.state);
+  }
+  function guestMark(key, on) {
+    if (!S.data) return;
+    const g = loadGuest();
+    const date = S.data.today.date;
+    g.marks = g.marks || {};
+    g.marks[date] = g.marks[date] || {};
+    if (on) g.marks[date][key] = 1;
+    else delete g.marks[date][key];
+    saveGuest(g);
+    applyGuest(S.guestRaw);
+  }
+  function guestCity(id) {
+    const g = loadGuest();
+    g.city = id;
+    saveGuest(g);
+    api('/api/guest', null, `city=${encodeURIComponent(id)}`)
+      .then((j) => { if (j && j.state) applyGuest(j.state); })
+      .catch(() => {});
+  }
+  function guestBanner() {
+    if (!S.guest) return '';
+    return `<div class="gbanner rise" style="--i:0">
+      <span class="gbt">بتجرب من غير حساب · تسجيلك هنا على الجهاز ده بس</span>
+      <button class="gbb" data-act="askcode">احفظ حسابي</button>
+    </div>`;
+  }
+  function guestPanel(title, sub) {
+    return `<div class="card gpanel rise">
+      <div class="gpttl">${esc(title)}</div>
+      <div class="gpsub">${esc(sub)}</div>
+      <button class="btn btn-primary" data-act="askcode">افتح حسابك</button>
+    </div>`;
+  }
+
+  /* ---------------- دخول: زرار تلجرام + الكود كبديل ---------------- */
+  function codeEl() {
+    let el = document.getElementById('codelogin');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'oath';
+      el.id = 'codelogin';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function closeCode() {
+    const el = document.getElementById('codelogin');
+    if (el) el.classList.remove('open');
+    S.codeOpen = false;
+    stopLinkPoll();
+  }
+  function renderCode() {
+    const el = codeEl();
+    const why = S.codeWhy || 'عشان نحفظ صلواتك ونربطك بمجموعتك';
+    el.innerHTML = `
+      <div class="oath-card wide codecard">
+        <div class="cdttl">افتح حسابك</div>
+        <div class="cdwhy">${esc(why)}</div>
+        <button class="btn btn-primary" data-act="startlink">افتح تلجرام</button>
+        ${S.linkWait ? `<div class="cdwait">
+          <span class="cdspin"></span>
+          <span>افتح تلجرام واضغط <b>Start</b> — الصفحة هتدخّلك لوحدها</span>
+        </div>` : ''}
+        ${S.linkMsg ? `<div class="cdmsg">${esc(S.linkMsg)}</div>` : ''}
+        ${S.codeFallback ? `
+          <div class="cdor">أو اكتب الكود</div>
+          <input id="gcode" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="كود الدخول">
+          <button class="btn btn-ghost" data-act="gcode">دخول بالكود</button>
+          <div class="cdhint">ابعت /web للبوت وهيوصلك الكود</div>
+        ` : `<button class="cdlink" data-act="codefallback">مش عارف تفتح تلجرام؟ استخدم الكود</button>`}
+        <button class="cdskip" data-mclose="1">كمّل من غير حساب</button>
+      </div>`;
+    requestAnimationFrame(() => el.classList.add('open'));
+  }
+  function openCode(why) {
+    S.codeWhy = why || '';
+    S.codeOpen = true;
+    S.linkWait = false;
+    S.linkMsg = '';
+    S.codeFallback = false;
+    renderCode();
+  }
+  let linkTimer = null;
+  function stopLinkPoll() {
+    if (linkTimer) { clearTimeout(linkTimer); linkTimer = null; }
+    S.linkWait = false;
+  }
+  async function startLink() {
+    try {
+      const j = await api('/api/login/link', {});
+      if (!j || !j.ok) { S.linkMsg = 'مش عارف أفتح اللينك دلوقتي. جرّب الكود.'; S.codeFallback = true; renderCode(); return; }
+      S.linkToken = j.token;
+      S.linkUrl = j.url;
+      S.linkWait = true;
+      S.linkMsg = '';
+      renderCode();
+      try {
+        if (tg && tg.openTelegramLink) tg.openTelegramLink(j.url);
+        else window.open(j.url, '_blank');
+      } catch (_) { window.open(j.url, '_blank'); }
+      pollLink(Date.now() + Math.min(180000, (j.ttlSec || 300) * 1000));
+    } catch (_) {
+      S.linkMsg = 'النت قطع. جرّب تاني.';
+      renderCode();
+    }
+  }
+  function pollLink(until) {
+    if (!S.linkToken || !S.linkWait) return;
+    if (Date.now() > until) {
+      S.linkWait = false;
+      S.linkMsg = 'ما وصلش تأكيد. جرّب تاني، أو استخدم الكود.';
+      S.codeFallback = true;
+      renderCode();
+      return;
+    }
+    linkTimer = setTimeout(async () => {
+      if (!S.linkToken || !S.linkWait) return;
+      try {
+        const j = await api('/api/login/link', null, `token=${encodeURIComponent(S.linkToken)}`);
+        if (j && j.ok && j.state) {
+          stopLinkPoll();
+          closeCode();
+          S.guest = false;
+          S.linkToken = null;
+          apply(j.state);
+          return;
+        }
+        if (j && j.status === 'expired') {
+          S.linkWait = false;
+          S.linkMsg = 'اللينك خلص. جرّب تاني، أو استخدم الكود.';
+          S.codeFallback = true;
+          renderCode();
+          return;
+        }
+      } catch (_) { /* الشبكة لحظة، بنكمل */ }
+      pollLink(until);
+    }, 2000);
+  }
+  async function doCodeLogin() {
+    const input = document.getElementById('gcode');
+    const code = ((input && input.value) || '').replace(/\D/g, '');
+    if (code.length < 6) { S.linkMsg = 'الكود ٦ أرقام'; renderCode(); return; }
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      if (!res.ok) { S.linkMsg = 'الكود غلط أو خلص. ابعت /web تاني.'; renderCode(); return; }
+      const j = await res.json();
+      stopLinkPoll();
+      closeCode();
+      S.guest = false;
+      apply(j.state);
+    } catch (_) { S.linkMsg = 'النت قطع، جرّب تاني'; renderCode(); }
   }
 
   /* ---------------- القسم قبل التسجيل ---------------- */
@@ -253,6 +529,14 @@
     if (!key) return;
     closeOath();
     haptic('ok');
+    if (S.guest) {
+      S.justDone = key;
+      guestMark(key, true);
+      show('today', true);
+      S.justDone = null;
+      toast('اتسجلت — على الجهاز ده');
+      return;
+    }
     S.justDone = key;
     S.data.today.marks[key] = true;
     S.data.today.count = Object.values(S.data.today.marks).filter(Boolean).length;
@@ -357,7 +641,7 @@
     // شاشة الدخول كانت جوه #stage، لازم تتشال بعد ما ندخل
     const gate = stage.querySelector(':scope > .gate');
     if (gate) gate.remove();
-    if (!d.group) {
+    if (!d.group && !S.guest) {
       S.screen = 'gate';
       tabsEl.hidden = true;
       document.body.classList.remove('has-tabs');
@@ -546,6 +830,7 @@
 
     el.innerHTML = `
       ${groupStrip()}
+      ${guestBanner()}
       <div class="head rise" style="--i:0">
         <div class="avatar">${esc(initials(d.me.name))}</div>
         <div class="txt">
@@ -645,6 +930,11 @@
     const d = S.data;
     const q = d.qada || { owed: [], owedCount: 0, doneCount: 0 };
     const el = ensureScreen('qada');
+    if (!d.group) {
+      el.innerHTML = `${guestBanner()}
+        ${guestPanel('القضاء بعد ما تفتح حسابك', 'بنحسب اللي فاتك من يوم ما دخلت المجموعة، وتقدر تسجله صلاة صلاة.')}`;
+      return;
+    }
     el.innerHTML = `
       ${groupStrip()}
       <div class="head rise" style="--i:0">
@@ -681,6 +971,12 @@
     const d = S.data;
     const g = d.group;
     const el = ensureScreen('group');
+    if (!g) {
+      el.innerHTML = `${guestBanner()}
+        ${guestPanel('المجموعة بعد ما تفتح حسابك', 'تشوف مين صلى ومين لسه، والبوت يذكّر اللي ما سجلش — كله في مكان واحد.')}
+        <div class="note">من غير حساب، المجموعة مش هتعرف مين انت.</div>`;
+      return;
+    }
     el.innerHTML = `
       <div class="head rise" style="--i:0">
         <div class="txt"><div class="hi">المجموعة</div><div class="dt">${esc(g.name)}</div></div>
@@ -775,6 +1071,7 @@
 
     el.innerHTML = `
       ${groupStrip()}
+      ${guestBanner()}
       <div class="whead rise" style="--i:0">
         <div class="wttl">أسبوعك في صورة</div>
       </div>
@@ -856,6 +1153,8 @@
     const g = d.group;
     const el = ensureScreen('me');
     el.innerHTML = `
+      ${guestBanner()}
+      ${S.guest ? guestPanel('انت بتجرب من غير حساب', 'صلواتك اللي سجلتها هنا محفوظة على الجهاز ده بس — مش على السيرفر، ومش بتتنقل معاك لجهاز تاني.') : ''}
       <div class="card mecard rise" style="--i:0">
         <div class="big-av">${esc(initials(d.me.name))}</div>
         <h2>${esc(d.me.name)}</h2>
@@ -948,6 +1247,8 @@
 
       <div class="note">المواقيت محسوبة للقاهرة بطريقة الهيئة المصرية العامة للمساحة، من غير إنترنت.<br>صلاتي · نسخة 1.0</div>
 
+      ${installBlock()}
+
       <div class="sigcard rise" style="--i:4">
         <div class="sigcard-in">
           <div class="signame">زياد أحمد</div>
@@ -955,6 +1256,39 @@
         </div>
       </div>
     `;
+  }
+
+  /* ---------------- تثبيت على الشاشة الرئيسية ---------------- */
+  let installEvent = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvent = e;
+    if (S.data) render();
+  });
+  window.addEventListener('appinstalled', () => { installEvent = null; });
+  function isStandalone() {
+    try {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+    } catch (_) { return false; }
+  }
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  }
+  function installBlock() {
+    if (isStandalone()) return '';
+    if (installEvent) {
+      return `<div class="installbox rise" style="--i:3">
+        <button class="btn btn-ghost" data-act="install">ثبّت صلاتي على شاشتك</button>
+        <div class="insthint">هتفتح زي أي تطبيق، من غير ما تفتح المتصفح كل مرة.</div>
+      </div>`;
+    }
+    if (isIOS()) {
+      return `<div class="installbox rise" style="--i:3">
+        <div class="insthint">على الآيفون: اضغط زر المشاركة <b>↥</b> تحت، وبعدين <b>إضافة إلى الشاشة الرئيسية</b>.</div>
+      </div>`;
+    }
+    return '';
   }
 
   /* ---------------- countdown ---------------- */
@@ -980,6 +1314,9 @@
     const card = e.target.closest('.membercard');
     const overlay = document.getElementById('member');
     if (closer || (overlay && overlay.classList.contains('open') && !card)) closeMember();
+    const codeCard = e.target.closest('.codecard');
+    const codeOv = document.getElementById('codelogin');
+    if ((closer || (codeOv && codeOv.classList.contains('open') && !codeCard)) && codeOv && codeOv.classList.contains('open')) closeCode();
   });
 
   stage.addEventListener('click', async (e) => {
@@ -988,9 +1325,16 @@
     const a = btn.dataset.act;
 
     if (a === 'login') { haptic(); await doLogin(); return; }
-    if (a === 'create') { haptic(); if (needsPledge()) { openPledge({ type: 'create' }); return; } await act('create', {}); return; }
+    if (a === 'create') {
+      haptic();
+      if (S.guest) { openCode('عشان تعمل مجموعة وتاخد كود تدّيه لأصحابك'); return; }
+      if (needsPledge()) { openPledge({ type: 'create' }); return; }
+      await act('create', {});
+      return;
+    }
     if (a === 'toggleJoin') { S.joinOpen = !S.joinOpen; renderGate(); show('gate', true); return; }
     if (a === 'join') {
+      if (S.guest) { openCode('عشان تدخل مجموعة أصحابك بالكود'); return; }
       const code = [...document.querySelectorAll('#codeRow input')].map((i) => i.value).join('');
       if (code.length === 4) {
         haptic();
@@ -1003,6 +1347,13 @@
       const key = btn.dataset.key;
       const on = !S.data.today.marks[key];
       haptic(on ? 'ok' : undefined);
+      if (S.guest) {
+        if (on) { openOath(key); return; }
+        S.justDone = null;
+        guestMark(key, false);
+        show('today', true);
+        return;
+      }
       // التسجيل بيعدي على القسم الأول، والإلغاء على طول
       if (on) { openOath(key); return; }
       S.justDone = key;
@@ -1020,6 +1371,18 @@
       return;
     }
     if (a === 'member') { haptic(); openMember(btn.dataset.id); return; }
+    if (a === 'install') {
+      if (installEvent) {
+        const ev = installEvent;
+        installEvent = null;
+        try { ev.prompt(); } catch (_) {}
+      }
+      return;
+    }
+    if (a === 'askcode') { haptic(); openCode(S.codeWhy || 'عشان نحفظ صلواتك ونربطك بمجموعتك'); return; }
+    if (a === 'startlink') { haptic(); startLink(); return; }
+    if (a === 'codefallback') { S.codeFallback = true; renderCode(); return; }
+    if (a === 'gcode') { doCodeLogin(); return; }
     if (a === 'goGroup') {
       haptic();
       S.screen = 'group';
@@ -1034,6 +1397,8 @@
       return;
     }
     if (a === 'city' || a === 'group-city') {
+      if (a === 'group-city' && S.guest) { openCode('مدينة المجموعة بتتظبط من حساب المجموعة'); return; }
+      if (S.guest) { haptic(); S.cityOpen = false; guestCity(btn.dataset.id); return; }
       haptic();
       await act(a, { id: btn.dataset.id });
       S.cityOpen = false;
@@ -1041,6 +1406,7 @@
       return;
     }
     if (a === 'qada-done') {
+      if (S.guest) { openCode('عشان تقضي اللي فاتك وتتحفظ في حسابك'); return; }
       haptic('ok');
       await act('qada-done', { key: btn.dataset.key, date: btn.dataset.date || S.data.today.date });
       return;
@@ -1053,6 +1419,7 @@
       return;
     }
     if (a === 'share') {
+      if (S.guest) { openCode('الكود بيطلع بعد ما تعمل مجموعة'); return; }
       const code = S.data.group.code;
       const text = `ادخل معايا مجموعة «${S.data.group.name}» على صلاتي بكود ${code}`;
       const url = location.origin + '/';
@@ -1152,8 +1519,15 @@
     const tabParam = params.get('t');
     if (tabParam && ['today', 'group', 'week', 'qada', 'me'].includes(tabParam)) S.screen = tabParam;
 
-    if (!tg) tg = await loadTg();
-    const browserDoor = !(tg && tg.initData) && !S.dev;
+    // بنبدأ طلب البيانات في نفس لحظة فتح الصفحة لو تلجرام حطّها في اللينك
+    S.initData = S.initData || window.__salahInit || initDataFromHash();
+    const early = window.__salahEarly || (S.initData ? api('/api/state').catch(() => null) : null);
+
+    // جوه تلجرام اللينك فيه بيانات الفتح، فبنستنى السكربت براحته. بره تلجرام
+    // مفيش داعي نستناه أصلاً — مهلة قصيرة وبعدها نكمل.
+    const inTg = !!S.initData || !!(window.TelegramWebviewProxy || window.TelegramWebviewProxyProto);
+    if (!tg) tg = await loadTg(inTg ? 2500 : 400);
+    const browserDoor = !(tg && tg.initData) && !S.dev && !S.initData;
 
     try {
       if (tg) {
@@ -1170,11 +1544,19 @@
         await load();
         return;
       } catch (_) { /* مفيش جلسة صالحة */ }
-      renderLogin(null);
-      return;
+      // مفيش حساب: بندخله ضيف يشوف ويجرب، والتسجيل على جهازه
+      try {
+        await startGuest();
+        return;
+      } catch (_) { renderLogin(null); return; }
     }
 
     try {
+      const quick = early ? await early : null;
+      if (quick && quick.state) {
+        apply(quick.state);
+        return;
+      }
       await loadWithRetry();
     } catch (e) {
       bootEl.classList.add('hide');
@@ -1194,4 +1576,11 @@
   }
 
   boot();
+
+  // قشرة التطبيق: تفتح بسرعة من الشاشة الرئيسية، وأي نشر جديد بيوصل مع أول فتحة
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      setTimeout(() => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }, 1200);
+    });
+  }
 })();
