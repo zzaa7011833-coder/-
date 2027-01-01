@@ -334,13 +334,16 @@
         $('.ico', b).innerHTML = ICONS[b.dataset.screen];
       }
     });
-    const idx = Math.max(0, order.indexOf(S.screen));
+    // المؤشر بيتحط على التاب المفتوح بالظبط، بالقياس مش بحسابات
     const ind = $('#tabInd');
-    const w = tabsEl.clientWidth - 28;
-    const step = w / order.length;
-    // RTL: أول تاب على اليمين
-    ind.style.width = step - 10 + 'px';
-    ind.style.transform = `translateX(${-(idx * step) - (step / 2 - (step - 10) / 2) + (w / 2 - step / 2)}px)`;
+    const active = tabsEl.querySelector('.tab.on');
+    if (ind && active) {
+      const bar = tabsEl.getBoundingClientRect();
+      const r = active.getBoundingClientRect();
+      const w = Math.max(46, Math.round(r.width) - 18);
+      ind.style.width = `${w}px`;
+      ind.style.left = `${Math.round(r.left - bar.left + (r.width - w) / 2)}px`;
+    }
   }
 
   /* ---------------- login (browser door) ---------------- */
@@ -663,34 +666,88 @@
   function renderWeek() {
     const d = S.data;
     const el = ensureScreen('week');
-    const total = d.week.reduce((a, r) => a + r.count, 0);
-    const best = d.week.reduce((a, r) => Math.max(a, r.count), 0);
+    const week = d.week || [];
+    const prayers = d.prayers || [];
+    const total = week.reduce((a, r) => a + r.count, 0);
+    const pct = Math.round((total / 35) * 100);
+    const R = 52;
+    const C = 2 * Math.PI * R;
+    const mine = d.myPrayers || [];
+    const g = d.group;
+    const gPct = g && g.members.length
+      ? Math.round((week.reduce((a, r) => a + (r.groupTotal || 0), 0) / (g.members.length * 35)) * 100)
+      : 0;
+
     el.innerHTML = `
       ${groupStrip()}
       <div class="head rise" style="--i:0">
-        <div class="txt"><div class="hi">7 أيام اللي فاتت</div><div class="dt">أسبوعك في صورة</div></div>
+        <div class="txt"><div class="hi">آخر ٧ أيام</div><div class="dt">أسبوعك في صورة</div></div>
+        <div class="pill">${esc(d.today.weekday)}</div>
       </div>
-      <div class="card week rise" style="--i:1">
-        ${d.week.map((row, i) => `
-          <div class="col ${row.today ? 'today' : ''}" style="--i:${i}">
-            <span class="wd">${esc(shortDay(row.weekday))}</span>
-            ${d.prayers.map((p, k) => `<span class="dot ${row.marks[p.key] ? 'on' : ''}" style="transition-delay:${i * 40 + k * 25}ms"></span>`).join('')}
-            <span class="n num">${row.count}</span>
+
+      <div class="whero rise" style="--i:1">
+        <div class="wring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="rbg" cx="60" cy="60" r="${R}"/>
+            <circle class="rfg" cx="60" cy="60" r="${R}" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>
+          </svg>
+          <div class="wmid"><div class="wp num">${pct}<span>%</span></div><div class="wk">التزام الأسبوع</div></div>
+        </div>
+        <div class="wtxt">
+          <div class="eyebrow">سلسلتك</div>
+          <div class="wstreak"><b class="num">${d.today.streak}</b><span>${d.today.streak === 1 ? 'يوم' : 'أيام'} ورا بعض</span></div>
+          <div class="wsum"><b class="num">${total}</b> من ٣٥ صلاة الأسبوع ده</div>
+        </div>
+      </div>
+
+      <div class="eyebrow" style="margin:16px 6px 8px">كل صلاة لوحدها</div>
+      ${prayers.map((p, i) => {
+        const n = week.filter((r) => r.marks[p.key]).length;
+        const mp = mine.find((x) => x.key === p.key) || {};
+        return `
+        <div class="pcard ${n ? '' : 'off'} rise" style="--i:${2 + i}">
+          <span class="tile">${P_ICON[p.key]}</span>
+          <span class="mid">
+            <span class="nm">${esc(p.name)}</span>
+            <span class="sub">${n ? (mp.lastLabel ? 'آخر مرة ' + esc(mp.lastLabel) : 'مسجّلة') : 'لسه مسجّلتهاش'}</span>
+          </span>
+          <span class="cnt">${n ? `<b class="num">${n}</b><i>من ٧</i>` : '<span class="lsa">لسه</span>'}</span>
+        </div>`;
+      }).join('')}
+
+      <div class="eyebrow" style="margin:18px 6px 8px">الخريطة · صلاة × يوم</div>
+      <div class="card wgrid rise" style="--i:8">
+        <div class="grow ghead">
+          <span class="gn"></span>
+          ${week.map((r) => `<span class="gd ${r.today ? 'today' : ''}">${esc(shortDay(r.weekday))}</span>`).join('')}
+        </div>
+        ${prayers.map((p) => `
+          <div class="grow">
+            <span class="gn">${esc(p.name)}</span>
+            ${week.map((r) => `<span class="gc ${r.marks[p.key] ? 'on' : ''} ${r.today ? 'today' : ''}"></span>`).join('')}
           </div>`).join('')}
       </div>
-      <div class="stat-row rise" style="--i:2">
-        <div class="stat"><div class="v num">${total}<span class="dim" style="font-size:14px">/35</span></div><div class="k">صلوات الأسبوع</div></div>
-        <div class="stat"><div class="v num">${best}<span class="dim" style="font-size:14px">/5</span></div><div class="k">أحسن يوم</div></div>
-        <div class="stat"><div class="v num">${d.today.streak}</div><div class="k">سلسلتك</div></div>
-      </div>
-      <div class="note">${d.group ? 'لوحة المجموعة بتبان في تاب المجموعة.' : ''}</div>
+
+      ${g ? `
+      <div class="eyebrow" style="margin:18px 6px 8px">انت والمجموعة</div>
+      <div class="card gcmp rise" style="--i:9">
+        <div class="cmpline"><span>انت</span><b class="num">${pct}%</b></div>
+        <div class="cmpbar"><i style="width:${Math.min(100, pct)}%"></i></div>
+        <div class="cmpline dim2"><span>${esc(g.name)} · ${g.members.length} ${g.members.length === 1 ? 'عضو' : 'أعضاء'}</span><b class="num">${gPct}%</b></div>
+        <div class="cmpbar g"><i style="width:${Math.min(100, gPct)}%"></i></div>
+      </div>` : ''}
+
+      <div class="note" style="margin-bottom:96px">العدّاد جنب كل صلاة معناه كام يوم من آخر ٧. الخريطة تحت بتوريك الأسبوع كله في نظرة واحدة.</div>
     `;
     requestAnimationFrame(() => {
-      el.querySelectorAll('.col').forEach((c) => c.classList.add('in'));
+      el.querySelectorAll('.grow').forEach((row, i) => {
+        row.querySelectorAll('.gc.on').forEach((c, k) => {
+          c.style.transitionDelay = `${i * 40 + k * 30}ms`;
+        });
+      });
     });
   }
 
-  /* ---------------- me ---------------- */
   function renderMe() {
     const d = S.data;
     const g = d.group;
@@ -708,6 +765,16 @@
         <button class="item tap" data-act="toggleCity"><span class="k">المدينة</span><span class="v">${esc(d.city)} ›</span></button>
         <div class="item"><span class="k">طريقة الحساب</span><span class="v">الهيئة المصرية</span></div>
       </div>
+
+      ${(d.myPrayers || []).length ? `
+      <div class="eyebrow" style="margin:16px 6px 8px">صلواتك · آخر ٣٠ يوم</div>
+      ${d.myPrayers.map((p) => `
+        <div class="pstat ${p.count ? '' : 'off'}">
+          <span class="nm">${esc(p.name)}</span>
+          <span class="d">${p.count
+            ? `<b class="num">${p.count}</b> من ٣٠<i>آخر مرة ${esc(p.lastLabel)}</i>`
+            : 'لسه'}</span>
+        </div>`).join('')}` : ''}
 
       <div class="sheet tall ${S.cityOpen ? 'open' : ''}" style="margin-top:10px">
         <div class="sheet-inner">

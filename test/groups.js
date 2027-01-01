@@ -66,7 +66,9 @@ function check(c, m) { if (c) { pass += 1; console.log('PASS', m); } else { fail
   const s = Stats.collect(app, today);
   check(s.opensToday === 20 && s.opensTotal === 50 && s.users === 2 && s.groups === 2 && s.activeToday === 1, 'الأرقام الخمسة صح');
   const msg = Stats.message(app, today);
-  check(['فتحة النهارده', 'إجمالي الفتحات', 'مستخدمين مسجلين', 'مجموعات', 'سجّلوا صلاة النهارده'].every((k) => msg.includes(k)), 'الرسالة فيها الخمسة');
+  check(['فتحة النهارده', 'إجمالي الفتحات', 'مستخدمين مسجلين', 'مجموعات', 'سجّلوا صلاة واحدة على الأقل النهارده'].every((k) => msg.includes(k)), 'الرسالة فيها الخمسة');
+  check(['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'].every((k) => msg.includes(k)), 'والخمس صلوات بأسمائها');
+  check((msg.match(/لسه/g) || []).length >= 1, 'الصلاة اللي مفيش فيها بيانات مكتوب جنبها «لسه»');
   check(msg.includes('أعلى') && msg.includes('%'), 'في سطر بيشرح الفرق الكبير');
   check(!msg.includes('زياد') && !msg.includes('مريم'), 'مفيش أسماء في الرسالة');
 
@@ -77,7 +79,8 @@ function check(c, m) { if (c) { pass += 1; console.log('PASS', m); } else { fail
   await handleMessage(app, { text: '/stats', chat: { id: 9, type: 'private' }, from: { id: 9, first_name: 'مريم' } });
   check(sent.length === 1 && sent[0].text.includes('أرقام الموقع'), '/stats بيرد للمالك بالأرقام');
   check(String(sent[0].chatId) === '9', 'الرد بيروح على الخاص بتاعها بس');
-  check(['فتحة النهارده', 'إجمالي الفتحات', 'مستخدمين مسجلين', 'مجموعات', 'سجّلوا صلاة النهارده'].every((k) => sent[0].text.includes(k)), 'الرد فيه الخمسة');
+  check(['فتحة النهارده', 'إجمالي الفتحات', 'مستخدمين مسجلين', 'مجموعات', 'سجّلوا صلاة واحدة على الأقل النهارده'].every((k) => sent[0].text.includes(k)), 'الرد فيه الخمسة');
+  check(['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'].every((k) => sent[0].text.includes(k)), 'والرد فيه الخمس صلوات بأسمائها');
 
   sent.length = 0;
   await handleMessage(app, { text: '/stats', chat: { id: 1, type: 'private' }, from: { id: 1, first_name: 'زياد' } });
