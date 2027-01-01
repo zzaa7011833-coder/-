@@ -677,45 +677,57 @@
     const gPct = g && g.members.length
       ? Math.round((week.reduce((a, r) => a + (r.groupTotal || 0), 0) / (g.members.length * 35)) * 100)
       : 0;
+    const HUE = { fajr: '#6aa8ff', dhuhr: '#f5c86b', asr: '#ff9d6b', maghrib: '#ff6b8a', isha: '#8b7bff' };
 
     el.innerHTML = `
       ${groupStrip()}
-      <div class="head rise" style="--i:0">
-        <div class="txt"><div class="hi">آخر ٧ أيام</div><div class="dt">أسبوعك في صورة</div></div>
-        <div class="pill">${esc(d.today.weekday)}</div>
+      <div class="whead rise" style="--i:0">
+        <div class="whi">آخر ٧ أيام</div>
+        <div class="wttl">أسبوعك في صورة</div>
       </div>
 
       <div class="whero rise" style="--i:1">
         <div class="wring">
           <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="wgrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3ff0cf"/>
+                <stop offset=".5" stop-color="#7c5cff"/>
+                <stop offset="1" stop-color="#c07bff"/>
+              </linearGradient>
+            </defs>
             <circle class="rbg" cx="60" cy="60" r="${R}"/>
-            <circle class="rfg" cx="60" cy="60" r="${R}" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>
+            ${pct > 0 ? `<circle class="rfg" cx="60" cy="60" r="${R}" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 60 60)"/>` : ''}
           </svg>
           <div class="wmid"><div class="wp num">${pct}<span>%</span></div><div class="wk">التزام الأسبوع</div></div>
         </div>
         <div class="wtxt">
-          <div class="eyebrow">سلسلتك</div>
+          <div class="wklab">سلسلتك</div>
           <div class="wstreak"><b class="num">${d.today.streak}</b><span>${d.today.streak === 1 ? 'يوم' : 'أيام'} ورا بعض</span></div>
-          <div class="wsum"><b class="num">${total}</b> من ٣٥ صلاة الأسبوع ده</div>
+          <div class="wsum"><b class="num">${total}</b> من 35 صلاة</div>
         </div>
       </div>
 
-      <div class="eyebrow" style="margin:16px 6px 8px">كل صلاة لوحدها</div>
-      ${prayers.map((p, i) => {
-        const n = week.filter((r) => r.marks[p.key]).length;
-        const mp = mine.find((x) => x.key === p.key) || {};
-        return `
-        <div class="pcard ${n ? '' : 'off'} rise" style="--i:${2 + i}">
-          <span class="tile">${P_ICON[p.key]}</span>
-          <span class="mid">
-            <span class="nm">${esc(p.name)}</span>
-            <span class="sub">${n ? (mp.lastLabel ? 'آخر مرة ' + esc(mp.lastLabel) : 'مسجّلة') : 'لسه مسجّلتهاش'}</span>
-          </span>
-          <span class="cnt">${n ? `<b class="num">${n}</b><i>من ٧</i>` : '<span class="lsa">لسه</span>'}</span>
-        </div>`;
-      }).join('')}
+      <div class="wsec">كل صلاة لوحدها</div>
+      <div class="plist">
+        ${prayers.map((p, i) => {
+          const n = week.filter((r) => r.marks[p.key]).length;
+          const mp = mine.find((x) => x.key === p.key) || {};
+          const hue = HUE[p.key] || '#7c5cff';
+          return `
+          <div class="prow2 ${n ? 'has' : 'off'} rise" style="--i:${2 + i};--h:${hue}">
+            <span class="ptile">${P_ICON[p.key]}</span>
+            <span class="pmid">
+              <span class="pnm">${esc(p.name)}</span>
+              <span class="psub">${n ? (mp.lastLabel ? 'آخر مرة ' + esc(mp.lastLabel) : 'مسجّلة') : 'ولا مرة الأسبوع ده'}</span>
+            </span>
+            ${n ? `<span class="pbadge"><b class="num">${n}</b><i>من 7</i></span>`
+                : '<span class="pnone">لسه</span>'}
+          </div>`;
+        }).join('')}
+      </div>
 
-      <div class="eyebrow" style="margin:18px 6px 8px">الخريطة · صلاة × يوم</div>
+      <div class="wsec">الخريطة · صلاة × يوم</div>
       <div class="card wgrid rise" style="--i:8">
         <div class="grow ghead">
           <span class="gn"></span>
@@ -729,7 +741,7 @@
       </div>
 
       ${g ? `
-      <div class="eyebrow" style="margin:18px 6px 8px">انت والمجموعة</div>
+      <div class="wsec">انت والمجموعة</div>
       <div class="card gcmp rise" style="--i:9">
         <div class="cmpline"><span>انت</span><b class="num">${pct}%</b></div>
         <div class="cmpbar"><i style="width:${Math.min(100, pct)}%"></i></div>
@@ -737,15 +749,8 @@
         <div class="cmpbar g"><i style="width:${Math.min(100, gPct)}%"></i></div>
       </div>` : ''}
 
-      <div class="note" style="margin-bottom:96px">العدّاد جنب كل صلاة معناه كام يوم من آخر ٧. الخريطة تحت بتوريك الأسبوع كله في نظرة واحدة.</div>
+      <div class="note" style="margin-bottom:96px">العدّاد جنب كل صلاة معناه كام يوم من آخر 7.</div>
     `;
-    requestAnimationFrame(() => {
-      el.querySelectorAll('.grow').forEach((row, i) => {
-        row.querySelectorAll('.gc.on').forEach((c, k) => {
-          c.style.transitionDelay = `${i * 40 + k * 30}ms`;
-        });
-      });
-    });
   }
 
   function renderMe() {
