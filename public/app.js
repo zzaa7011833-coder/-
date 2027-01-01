@@ -691,7 +691,6 @@
     el.innerHTML = `
       ${groupStrip()}
       <div class="whead rise" style="--i:0">
-        <div class="whi">آخر ٧ أيام</div>
         <div class="wttl">أسبوعك في صورة</div>
       </div>
 

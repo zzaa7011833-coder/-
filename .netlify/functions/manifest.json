@@ -1,0 +1,1 @@
+{"functions":[{"bundler":"zisi","buildData":{"runtimeAPIVersion":1},"mainFile":"/workspace/prayer-group-bot/netlify/functions/app.js","name":"app","priority":10,"runtimeVersion":"nodejs22.x","path":"/workspace/prayer-group-bot/.netlify/functions/app.zip","runtime":"js"}],"system":{"arch":"x64","platform":"linux"},"timestamp":1798780206515,"version":1}
