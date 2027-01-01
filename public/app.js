@@ -109,6 +109,58 @@
     render();
   }
 
+  /* ---------------- القسم قبل التسجيل ---------------- */
+  let oathKey = null;
+  function prayerNameOf(key) {
+    const p = ((S.data && S.data.prayers) || []).find((x) => x.key === key);
+    return p ? p.name : '';
+  }
+  function oathEl() {
+    let el = document.getElementById('oath');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'oath';
+      el.className = 'oath';
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-oath]');
+        if (!b) { if (e.target === el) closeOath(); return; }
+        if (b.dataset.oath === 'yes') confirmMark(); else closeOath();
+      });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function openOath(key) {
+    oathKey = key;
+    const el = oathEl();
+    el.innerHTML = `
+      <div class="oath-card">
+        <div class="oath-ic">${ICONS.check}</div>
+        <div class="oath-q">صليت ${esc(prayerNameOf(key))} والله شاهد على ما أقول</div>
+        <button class="btn btn-primary" data-oath="yes">أيوه، صليت</button>
+        <button class="btn btn-ghost" data-oath="no">لأ</button>
+      </div>`;
+    requestAnimationFrame(() => el.classList.add('open'));
+  }
+  function closeOath() {
+    const el = document.getElementById('oath');
+    if (el) el.classList.remove('open');
+    oathKey = null;
+  }
+  async function confirmMark() {
+    const key = oathKey;
+    if (!key) return;
+    closeOath();
+    haptic('ok');
+    S.justDone = key;
+    S.data.today.marks[key] = true;
+    S.data.today.count = Object.values(S.data.today.marks).filter(Boolean).length;
+    renderToday();
+    show('today', true);
+    await act('mark', { key, on: true, confirm: true });
+    S.justDone = null;
+  }
+
   async function act(type, payload) {
     if (S.busy) return;
     S.busy = true;
@@ -121,6 +173,7 @@
           already: 'انت في مجموعة بالفعل',
           'not-admin': 'المدير بس',
           empty: 'اكتب اسم',
+          confirm: 'أكّد الأول إنك صليت',
         };
         toast(map[j.error] || 'حصلت مشكلة');
       }
@@ -729,14 +782,14 @@
       const key = btn.dataset.key;
       const on = !S.data.today.marks[key];
       haptic(on ? 'ok' : undefined);
-      if (on) burst(btn);
+      // التسجيل بيعدي على القسم الأول، والإلغاء على طول
+      if (on) { openOath(key); return; }
       S.justDone = key;
-      // تحديث فوري
-      S.data.today.marks[key] = on;
+      S.data.today.marks[key] = false;
       S.data.today.count = Object.values(S.data.today.marks).filter(Boolean).length;
       renderToday();
       show('today', true);
-      await act('mark', { key, on });
+      await act('mark', { key, on: false });
       S.justDone = null;
       return;
     }

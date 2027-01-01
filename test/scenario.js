@@ -101,6 +101,9 @@ async function main() {
   await frame('fajr-prompt', 'وقت الفجر');
   const fajrMsg = lastMsg(111, /الفجر/);
   cb(userZeyad, 'pray:fajr', { message_id: fajrMsg.result.message_id, chat: { id: userZeyad.id } });
+  await frame('fajr-oath', 'زياد دوس صليت الفجر، البوت بيسأله القسم');
+  const fajrOath = lastMsg(userZeyad.id, /والله شاهد/);
+  cb(userZeyad, 'prayok:fajr', { message_id: fajrOath.result.message_id, chat: { id: userZeyad.id } });
   await frame('prayed-fajr', 'زياد سجّل الفجر');
 
   // الظهر
@@ -109,6 +112,9 @@ async function main() {
   await frame('dhuhr-prompt', 'وقت الظهر');
   const dhuhrMsg = lastMsg(111, /الظهر/);
   cb(userZeyad, 'pray:dhuhr', { message_id: dhuhrMsg.result.message_id, chat: { id: userZeyad.id } });
+  await frame('dhuhr-oath', 'زياد دوس صليت الظهر');
+  const dhuhrOath = lastMsg(userZeyad.id, /والله شاهد/);
+  cb(userZeyad, 'prayok:dhuhr', { message_id: dhuhrOath.result.message_id, chat: { id: userZeyad.id } });
   await frame('prayed-dhuhr', 'زياد سجّل الظهر');
 
   // العصر
@@ -117,6 +123,9 @@ async function main() {
   await frame('asr-prompt', 'وقت العصر، البوت بيسأل الاتنين');
   const asrMsg = lastMsg(111, /العصر/);
   cb(userZeyad, 'pray:asr', { message_id: asrMsg.result.message_id, chat: { id: userZeyad.id } });
+  await frame('asr-oath', 'زياد دوس صليت العصر');
+  const asrOath = lastMsg(userZeyad.id, /والله شاهد/);
+  cb(userZeyad, 'prayok:asr', { message_id: asrOath.result.message_id, chat: { id: userZeyad.id } });
   await frame('prayed', 'زياد دوس صليت');
 
   // قبل خروج وقت العصر بـ ٢٩ دقيقة
@@ -125,6 +134,9 @@ async function main() {
   await frame('nudge', 'فاضل نص ساعة على خروج الوقت، وأحمد لسه');
   const nudgeMsg = lastMsg(222, /فاضل/);
   cb(userAhmed, 'pray:asr', { message_id: nudgeMsg.result.message_id, chat: { id: userAhmed.id } });
+  await frame('ahmed-oath', 'أحمد دوس صليت، البوت بيسأله القسم');
+  const ahmedOath = lastMsg(userAhmed.id, /والله شاهد/);
+  cb(userAhmed, 'prayok:asr', { message_id: ahmedOath.result.message_id, chat: { id: userAhmed.id } });
   await frame('prayed2', 'أحمد دوس صليت من رسالة التنبيه');
 
   // آخر اليوم

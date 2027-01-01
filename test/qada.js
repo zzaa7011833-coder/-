@@ -24,17 +24,17 @@ function check(c, m) { if (c) { pass += 1; console.log('PASS', m); } else { fail
 
   // 1) قبل الوقت مرفوض
   clock = t.dhuhr - 30 * 60000;
-  let r = await doAction(app, '1', 'mark', { key: 'dhuhr' });
+  let r = await doAction(app, '1', 'mark', { key: 'dhuhr', confirm: true });
   check(r.ok === false && r.error === 'early', 'مينفعش تسجّل الظهر قبل أذانه');
 
   // 2) بعد ما يدخل الوقت يتسجل prayed
   clock = t.dhuhr + 10 * 60000;
-  r = await doAction(app, '1', 'mark', { key: 'dhuhr' });
+  r = await doAction(app, '1', 'mark', { key: 'dhuhr', confirm: true });
   check(r.ok === true && r.late === false, 'الظهر في وقته = prayed');
 
   // 3) العصر بعد ما يخلص وقته = قضاء
   clock = t.maghrib + 5 * 60000;
-  r = await doAction(app, '1', 'mark', { key: 'asr' });
+  r = await doAction(app, '1', 'mark', { key: 'asr', confirm: true });
   check(r.ok === true && r.late === true, 'العصر بعد وقته = قضاء');
   let st = buildState(app, '1');
   check(st.today.states.asr === 'qada', 'الحالة اتسجلت قضاء');

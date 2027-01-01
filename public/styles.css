@@ -97,6 +97,28 @@ body.has-tabs .stage::after{opacity:1}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ---------- القسم قبل التسجيل ---------- */
+.oath{
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:22px;
+  background:rgba(4,6,14,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;transition:opacity .25s
+}
+.oath.open{opacity:1;pointer-events:auto}
+.oath-card{
+  width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;text-align:center;
+  padding:26px 20px 18px;border-radius:26px;
+  background:linear-gradient(180deg,rgba(24,28,50,.98),rgba(10,13,24,.99));
+  border:1px solid var(--stroke-2);box-shadow:0 40px 90px -40px #000,0 1px 0 rgba(255,255,255,.14) inset;
+  transform:translateY(10px) scale(.98);transition:transform .3s cubic-bezier(.22,.9,.28,1)
+}
+.oath.open .oath-card{transform:none}
+.oath-ic{
+  width:52px;height:52px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(160deg,rgba(124,92,255,.35),rgba(124,92,255,.08));border:1px solid rgba(124,92,255,.45)
+}
+.oath-ic svg{width:24px;height:24px;fill:none;stroke:#cbbcff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.oath-q{font-size:17px;font-weight:700;line-height:1.65;margin-bottom:8px}
+
 /* ---------- tabs ---------- */
 .tabs{
   position:fixed;left:14px;right:14px;bottom:calc(14px + var(--safe-b));height:64px;z-index:20;

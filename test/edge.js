@@ -100,7 +100,9 @@ async function flow() {
   // تسجيل صلاة قبل إعادة التشغيل
   const today = dateKeyInZone(Date.now(), 'Africa/Cairo');
   cb(u1, 'pray:fajr'); await settle();
-  check(L.isPrayed(app, codeA, today, '1', 'fajr'), 'تسجيل الصلاة شغال من الزرار');
+  check(!L.isPrayed(app, codeA, today, '1', 'fajr'), 'الزرار لوحده مش بيسجّل قبل التأكيد');
+  cb(u1, 'prayok:fajr'); await settle();
+  check(L.isPrayed(app, codeA, today, '1', 'fajr'), 'تسجيل الصلاة شغال بعد التأكيد');
 
   msg(u3, '/leave'); await settle();
   check(!app.db.data.users['3'].group && !app.db.data.groups[codeA].members.includes('3'), 'الخروج بيشيل العضو من المجموعة');
