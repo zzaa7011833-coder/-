@@ -946,9 +946,11 @@
 
       <div class="note">المواقيت محسوبة للقاهرة بطريقة الهيئة المصرية العامة للمساحة، من غير إنترنت.<br>صلاتي · نسخة 1.0</div>
 
-      <div class="sig rise" style="--i:4">
-        <div class="sig-name">زياد أحمد</div>
-        <div class="sig-line">مش محتاج منكم فلوس، بس ادعوا لي دعوة</div>
+      <div class="sigcard rise" style="--i:4">
+        <div class="sigcard-in">
+          <div class="signame">زياد أحمد</div>
+          <div class="sigline">مش محتاج منكم فلوس، بس ادعوا لي دعوة</div>
+        </div>
       </div>
     `;
   }

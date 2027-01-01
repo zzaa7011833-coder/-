@@ -530,7 +530,14 @@ button.member .nm{display:block}
 .mrow.late .mrv{color:#ff9d6b}
 .mloading{font-size:14px;text-align:center;padding:18px 0;color:var(--muted)}
 
-/* ---------- توقيع في آخر «حسابي» ---------- */
-.sig{margin:24px 0 104px;text-align:center;opacity:.9}
-.sig-name{font-size:13px;font-weight:700;color:#cfd3e6;letter-spacing:.01em}
-.sig-line{font-size:11.5px;color:var(--dim);margin-top:5px;line-height:1.75}
+/* ---------- توقيع في آخر «حسابي»: كارت بحدود متدرجة ---------- */
+.sigcard{margin:26px 0 104px;padding:1.5px;border-radius:23px;
+  background:linear-gradient(135deg,#3ff0cf,#7c5cff 52%,#c07bff);
+  box-shadow:0 26px 64px -44px rgba(124,92,255,.95)}
+.sigcard-in{position:relative;border-radius:21.5px;padding:20px 18px 18px;text-align:center;
+  background:
+    radial-gradient(120% 130% at 80% -20%,rgba(124,92,255,.20),transparent 60%),
+    radial-gradient(110% 120% at 0% 120%,rgba(63,240,207,.14),transparent 62%),
+    linear-gradient(180deg,#11152a,#0a0d19)}
+.signame{font-size:17px;font-weight:800;color:var(--ink);letter-spacing:.01em}
+.sigline{font-size:12.5px;color:#cfd3e6;margin-top:7px;line-height:1.85}
