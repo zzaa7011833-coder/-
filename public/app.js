@@ -251,6 +251,12 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ code }),
       });
+      if (res.status === 429) {
+        const j2 = await res.json().catch(() => ({}));
+        const mins = Math.max(1, Math.round((j2.retryAfterSec || 900) / 60));
+        renderLogin(`جرّبت كتير. استنى ${mins} دقيقة وجرب تاني.`);
+        return;
+      }
       if (!res.ok) { renderLogin('الكود غلط أو خلص. ابعت /web تاني.'); return; }
       const j = await res.json();
       stage.innerHTML = '';   // شيل شاشة الدخول قبل ما نرسم التطبيق
