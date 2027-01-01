@@ -1,0 +1,19 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  included_files = ["lib/**", "api/**", "public/**"]
+
+# كل مسارات الـ API والفحص بتروح للدالة، والباقي ملفات ثابتة من public
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/app"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/healthz"
+  to = "/.netlify/functions/app"
+  status = 200
+  force = true
