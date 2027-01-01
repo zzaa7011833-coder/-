@@ -217,6 +217,43 @@
     ind.style.transform = `translateX(${-(idx * step) - (step / 2 - (step - 10) / 2) + (w / 2 - step / 2)}px)`;
   }
 
+  /* ---------------- login (browser door) ---------------- */
+  function renderLogin(msg) {
+    bootEl.classList.add('hide');
+    stage.innerHTML = `
+      <div class="gate">
+        <div class="brand rise" style="--i:0">
+          <div class="mark"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="core"></span></div>
+          <h1>صلاتي</h1>
+          <p>ابعت /web في البوت، هيجيلك كود تدخله هنا</p>
+        </div>
+        <div class="loginbox rise" style="--i:1">
+          <input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="كود الدخول">
+          <button class="btn btn-primary" data-act="login">دخول</button>
+          ${msg ? `<div class="loginerr">${esc(msg)}</div>` : ''}
+        </div>
+      </div>`;
+  }
+
+  async function doLogin() {
+    const input = document.getElementById('loginCode');
+    const code = (input && input.value || '').replace(/\D/g, '');
+    if (code.length < 6) { renderLogin('الكود 6 أرقام'); return; }
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      if (!res.ok) { renderLogin('الكود غلط أو خلص. ابعت /web تاني.'); return; }
+      const j = await res.json();
+      apply(j.state);
+      render();
+    } catch (e) {
+      renderLogin('النت قطع، جرّب تاني');
+    }
+  }
+
   /* ---------------- gate ---------------- */
   function renderGate() {
     const el = ensureScreen('gate');
@@ -530,6 +567,7 @@
     if (!btn) return;
     const a = btn.dataset.act;
 
+    if (a === 'login') { haptic(); await doLogin(); return; }
     if (a === 'create') { haptic(); await act('create', {}); return; }
     if (a === 'toggleJoin') { S.joinOpen = !S.joinOpen; renderGate(); show('gate', true); return; }
     if (a === 'join') {
@@ -658,6 +696,7 @@
     if (tabParam && ['today', 'group', 'week', 'me'].includes(tabParam)) S.screen = tabParam;
 
     if (!tg) tg = await loadTg();
+    const browserDoor = !(tg && tg.initData) && !S.dev;
 
     try {
       if (tg) {
@@ -667,6 +706,8 @@
         try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (_) {}
       }
     } catch (_) {}
+
+    if (browserDoor) { renderLogin(null); return; }
 
     try {
       await load();
