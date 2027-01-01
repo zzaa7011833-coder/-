@@ -199,8 +199,20 @@ async function unitNotices() {
   check(!calls.slice(beforeLate).some((c) => c.text.includes('متأخر')), 'اللي دخل بعد المهلة مش بيتذكر');
 }
 
+function unitGroupButton() {
+  const { appKeyboard, appLink } = require('../lib/keyboard');
+  const app = { cfg: { publicUrl: 'https://salah.example' }, botInfo: { username: 'SalahGroupBot' } };
+  const priv = appKeyboard(app, 'fajr');
+  check(priv.inline_keyboard[0][0].web_app.url === 'https://salah.example/?s=fajr', 'في الشات الخاص الزرار web_app على الصلاة نفسها');
+  const link = appLink(app);
+  check(link.inline_keyboard[0][0].url === 'https://t.me/SalahGroupBot?startapp', 'في الجروب الزرار لينك t.me?startapp');
+  check(!link.inline_keyboard[0][0].web_app, 'مفيش web_app في الجروب');
+  check(appLink({ cfg: { publicUrl: 'https://x' }, botInfo: null }) === undefined, 'من غير اسم بوت مفيش زرار جروب');
+}
+
 async function main() {
   unitStreak();
+  unitGroupButton();
   await unitNotices();
   await flow();
   console.log(`\n${pass} نجح · ${fail} فشل`);
