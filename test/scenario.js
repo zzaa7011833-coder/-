@@ -69,7 +69,9 @@ async function main() {
   await frame('welcome', 'زياد بيفتح البوت أول مرة');
 
   cb(userZeyad, 'create', { message_id: 1, chat: { id: userZeyad.id } });
-  await frame('created', 'عمل مجموعة وخد الكود');
+  await frame('pledge', 'البوت بيعرض الكلمة الأول');
+  cb(userZeyad, 'pledge:create', { message_id: 3, chat: { id: userZeyad.id } });
+  await frame('created', 'وافق على الكلمة، اتعملت مجموعة وخد الكود');
   const code = Object.keys(app.db.data.groups)[0];
   if (!code) throw new Error('المجموعة ماتعملتش');
 
@@ -78,6 +80,8 @@ async function main() {
   cb(userAhmed, 'join', { message_id: 2, chat: { id: userAhmed.id } });
   await frame('ask-code', 'البوت بيطلب الكود');
   msg(userAhmed, code.toLowerCase());
+  await frame('pledge-join', 'أحمد بيشوف الكلمة قبل ما يدخل');
+  cb(userAhmed, 'pledge:join', { message_id: 4, chat: { id: userAhmed.id } });
   await frame('joined', 'أحمد دخل بالكود');
 
   // ٦ أيام كاملة ورا بعض للاتنين (تاريخ للعرض)

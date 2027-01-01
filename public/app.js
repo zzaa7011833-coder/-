@@ -124,7 +124,9 @@
       el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-oath]');
         if (!b) { if (e.target === el) closeOath(); return; }
-        if (b.dataset.oath === 'yes') confirmMark(); else closeOath();
+        if (b.dataset.oath === 'yes') confirmMark();
+        else if (b.dataset.oath === 'agree') agreePledge();
+        else closeOath();
       });
       document.body.appendChild(el);
     }
@@ -147,6 +149,36 @@
     if (el) el.classList.remove('open');
     oathKey = null;
   }
+  /* ---------------- الكلمة قبل أول مجموعة ---------------- */
+  let pledgeNext = null;
+  function needsPledge() {
+    return !!(S.data && S.data.me && !S.data.me.pledge && !S.data.group);
+  }
+  function openPledge(next) {
+    pledgeNext = next || null;
+    const el = oathEl();
+    // آخر كلمة مع القلبين لازم يفضلوا على سطر واحد، مش يتقسموا
+    const full = String(S.data.pledgeText || '');
+    const cut = full.lastIndexOf(' ');
+    const head = cut > 0 ? full.slice(0, cut + 1) : '';
+    const tail = cut > 0 ? full.slice(cut + 1) : full;
+    el.innerHTML = `
+      <div class="oath-card wide">
+        <div class="oath-ic">${ICONS.check}</div>
+        <div class="oath-q pledge-q">${esc(head)}<span class="nb">${esc(tail)}</span></div>
+        <button class="btn btn-primary" data-oath="agree">تمام، موافق</button>
+      </div>`;
+    requestAnimationFrame(() => el.classList.add('open'));
+  }
+  async function agreePledge() {
+    const next = pledgeNext;
+    closeOath();
+    await act('pledge', {});
+    if (!next) return;
+    if (next.type === 'create') await act('create', {});
+    if (next.type === 'join') await act('join', { code: next.code });
+  }
+
   async function confirmMark() {
     const key = oathKey;
     if (!key) return;
@@ -174,6 +206,7 @@
           'not-admin': 'المدير بس',
           empty: 'اكتب اسم',
           confirm: 'أكّد الأول إنك صليت',
+          pledge: 'وافق على الكلمة الأول',
         };
         toast(map[j.error] || 'حصلت مشكلة');
       }
@@ -771,11 +804,15 @@
     const a = btn.dataset.act;
 
     if (a === 'login') { haptic(); await doLogin(); return; }
-    if (a === 'create') { haptic(); await act('create', {}); return; }
+    if (a === 'create') { haptic(); if (needsPledge()) { openPledge({ type: 'create' }); return; } await act('create', {}); return; }
     if (a === 'toggleJoin') { S.joinOpen = !S.joinOpen; renderGate(); show('gate', true); return; }
     if (a === 'join') {
       const code = [...document.querySelectorAll('#codeRow input')].map((i) => i.value).join('');
-      if (code.length === 4) { haptic(); await act('join', { code }); }
+      if (code.length === 4) {
+        haptic();
+        if (needsPledge()) { openPledge({ type: 'join', code }); return; }
+        await act('join', { code });
+      }
       return;
     }
     if (a === 'mark') {

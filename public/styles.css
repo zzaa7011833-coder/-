@@ -118,6 +118,9 @@ body.has-tabs .stage::after{opacity:1}
 }
 .oath-ic svg{width:24px;height:24px;fill:none;stroke:#cbbcff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .oath-q{font-size:17px;font-weight:700;line-height:1.65;margin-bottom:8px}
+.oath-card.wide{max-width:364px;padding:28px 22px 20px}
+.oath-q.pledge-q{font-size:15px;font-weight:600;line-height:1.95;margin-bottom:14px}
+.nb{white-space:nowrap}
 
 /* ---------- tabs ---------- */
 .tabs{

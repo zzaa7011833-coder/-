@@ -76,13 +76,13 @@ async function flow() {
 
   const u1 = user(1, 'زياد'); const u2 = user(2, 'محمود'); const u3 = user(3, 'أحمد'); const u4 = user(4, 'سارة');
 
-  msg(u1, '/start'); await settle(); cb(u1, 'create'); await settle();
+  msg(u1, '/start'); await settle(); cb(u1, 'create'); await settle(); cb(u1, 'pledge:create'); await settle();
   const codeA = Object.keys(app.db.data.groups)[0];
-  msg(u2, '/start'); await settle(); cb(u2, 'create'); await settle();
+  msg(u2, '/start'); await settle(); cb(u2, 'create'); await settle(); cb(u2, 'pledge:create'); await settle();
   const codeB = Object.keys(app.db.data.groups).find((c) => c !== codeA);
   check(!!codeA && !!codeB && codeA !== codeB, 'كل مجموعة واخدة كود مختلف');
 
-  msg(u3, '/start'); await settle(); cb(u3, 'join'); await settle(); msg(u3, codeA); await settle();
+  msg(u3, '/start'); await settle(); cb(u3, 'join'); await settle(); msg(u3, codeA); await settle(); cb(u3, 'pledge:join'); await settle();
   check(app.db.data.users['3'].group === codeA, 'الدخول بالكود بيضيف العضو للمجموعة الصح');
 
   msg(u1, '/board'); await settle();
