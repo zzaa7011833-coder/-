@@ -76,13 +76,31 @@
       headers,
       body: body ? JSON.stringify(Object.assign({ dev: S.dev }, body)) : undefined,
     });
-    if (!res.ok) throw new Error('http ' + res.status);
+    if (!res.ok) {
+      const err = new Error('http ' + res.status);
+      err.status = res.status;
+      throw err;
+    }
     return res.json();
   }
 
   async function load() {
     const j = await api('/api/state');
     apply(j.state);
+  }
+
+  // الشبكة في ويب-فيو تلجرام بتقطع لحظة، فبنحاول تاني قبل ما نستسلم.
+  // 401 معناه التوثيق اترفض، وده مش بيتحل بإعادة المحاولة.
+  async function loadWithRetry() {
+    let last = null;
+    for (let i = 0; i < 3; i++) {
+      try { return await load(); } catch (e) {
+        last = e;
+        if (e && e.status === 401) throw e;
+        if (i < 2) await new Promise((r) => setTimeout(r, 400 + i * 700));
+      }
+    }
+    throw last;
   }
 
   function apply(next) {
@@ -882,13 +900,21 @@
     }
 
     try {
-      await load();
+      await loadWithRetry();
     } catch (e) {
       bootEl.classList.add('hide');
       const noAuth = !(tg && tg.initData) && !S.dev;
-      stage.innerHTML = noAuth
-        ? '<div class="gate"><div class="brand"><h1>محتاج تفتحني من تلجرام</h1><p>افتح البوت ودوس على «افتح التطبيق».</p></div></div>'
-        : '<div class="gate"><div class="brand"><h1>النت قطع</h1><p>اقفل التطبيق وافتحه تاني من البوت.</p></div></div>';
+      const stale = e && e.status === 401;
+      // الجلسة بقت منتهية: بدل شاشة مقفولة، بندخله بكود على طول.
+      if (stale && !noAuth) {
+        renderLogin('الجلسة القديمة بقت منتهية — ابعت /web في البوت وهات كود جديد');
+        return;
+      }
+      const why = '<p>اقفل التطبيق وافتحه تاني من البوت.</p>';
+      const code = e && e.status ? `<p style="opacity:.45;font-size:12px;margin-top:6px">كود ${esc(String(e.status))}</p>` : '';
+      const head = noAuth ? '<h1>محتاج تفتحني من تلجرام</h1><p>افتح البوت ودوس على «افتح التطبيق».</p>' : `<h1>النت قطع</h1>${why}`;
+      stage.innerHTML = `<div class="gate"><div class="brand">${head}${noAuth ? '' : code}</div>
+        <div class="loginbox"><button class="btn btn-primary" onclick="location.reload()">حاول تاني</button></div></div>`;
     }
   }
 
