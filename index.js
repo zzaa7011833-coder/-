@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const { createApp } = require('./lib/app');
+const { UpstashStore } = require('./lib/remote');
 
 const webOnly = process.env.WEB_ONLY === '1';
 const token = process.env.TELEGRAM_BOT_TOKEN || (webOnly ? 'dev-token' : '');
@@ -9,6 +10,14 @@ if (!token) {
   console.error('TELEGRAM_BOT_TOKEN مش موجود في البيئة. حطه في المتغيرات وبعدين شغّل.');
   process.exit(1);
 }
+
+const remote = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
+  ? new UpstashStore({
+    url: process.env.UPSTASH_REDIS_REST_URL,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN,
+    key: process.env.UPSTASH_KEY || 'salah:db',
+  })
+  : null;
 
 const app = createApp({
   token,
@@ -24,10 +33,15 @@ const app = createApp({
   devMode: process.env.DEV_MODE === '1',
   webOnly,
   devUsers: (() => { try { return JSON.parse(process.env.DEV_USERS || '{}'); } catch (_) { return {}; } })(),
+  remote,
 });
 
-process.on('SIGTERM', () => { app.stop(); process.exit(0); });
-process.on('SIGINT', () => { app.stop(); process.exit(0); });
+const shutdown = async () => {
+  try { await app.stop(); } catch (_) {}
+  process.exit(0);
+};
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
 app.start().catch((err) => {
   console.error('[start]', err.message);
