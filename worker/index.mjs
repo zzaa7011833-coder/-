@@ -128,7 +128,7 @@ async function runApi(env, request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/healthz' || url.pathname.startsWith('/api/')) {
+    if (url.pathname === '/healthz' || url.pathname === '/owner' || url.pathname.startsWith('/api/')) {
       return runApi(env, request);
     }
     if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {

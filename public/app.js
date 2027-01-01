@@ -40,6 +40,7 @@
     renameOpen: false,
     leaveOpen: false,
     noticeOpen: false,
+    cityOpen: false,
     focusPrayer: null,
   };
 
@@ -147,6 +148,21 @@
     if (m === 120) return 'ساعتين';
     if (m % 60 === 0) return `${m / 60} ساعات`;
     return `${Math.floor(m / 60)} ساعة و${m % 60} د`;
+  }
+
+  /* ---------------- شريط المجموعة الحالية ---------------- */
+  function groupStrip() {
+    const d = S.data;
+    const g = d.group;
+    if (!g) return '';
+    const many = (d.groups || []).length > 1;
+    return `
+      <div class="gstrip rise" style="--i:0">
+        <span class="gk">المجموعة</span>
+        <b class="gn">${esc(g.name)}</b>
+        <span class="gc num">${esc(g.code)}</span>
+        ${many ? `<button class="gs" data-act="goGroup">تبديل</button>` : ''}
+      </div>`;
   }
 
   /* ---------------- render ---------------- */
@@ -353,6 +369,7 @@
     const nextKey = t.next ? t.next.key : 'fajr';
 
     el.innerHTML = `
+      ${groupStrip()}
       <div class="head rise" style="--i:0">
         <div class="avatar">${esc(initials(d.me.name))}</div>
         <div class="txt">
@@ -451,6 +468,7 @@
     const q = d.qada || { owed: [], owedCount: 0, doneCount: 0 };
     const el = ensureScreen('qada');
     el.innerHTML = `
+      ${groupStrip()}
       <div class="head rise" style="--i:0">
         <div class="avatar">${esc(initials(d.me.name))}</div>
         <div class="txt">
@@ -490,6 +508,11 @@
         <div class="txt"><div class="hi">المجموعة</div><div class="dt">${esc(g.name)}</div></div>
         ${g.isAdmin ? '<div class="pill">انت المدير</div>' : ''}
       </div>
+
+      ${(d.groups || []).length > 1 ? `
+      <div class="chiprow gswitch rise" style="--i:1">
+        ${d.groups.map((gg) => `<button class="chip ${gg.isActive ? 'on' : ''}" data-act="switch" data-code="${gg.code}">${esc(gg.name)}</button>`).join('')}
+      </div>` : ''}
 
       <div class="card ghero rise" style="--i:1">
         <div class="row1">
@@ -539,6 +562,7 @@
     const total = d.week.reduce((a, r) => a + r.count, 0);
     const best = d.week.reduce((a, r) => Math.max(a, r.count), 0);
     el.innerHTML = `
+      ${groupStrip()}
       <div class="head rise" style="--i:0">
         <div class="txt"><div class="hi">7 أيام اللي فاتت</div><div class="dt">أسبوعك في صورة</div></div>
       </div>
@@ -577,9 +601,36 @@
       <div class="list rise" style="--i:1">
         ${g ? `<div class="item"><span class="k">المجموعة</span><span class="v">${esc(g.name)}</span></div>
         <div class="item"><span class="k">الكود</span><span class="v num" style="letter-spacing:.2em">${esc(g.code)}</span></div>` : ''}
-        <div class="item"><span class="k">المدينة</span><span class="v">${esc(d.city)}</span></div>
+        <button class="item tap" data-act="toggleCity"><span class="k">المدينة</span><span class="v">${esc(d.city)} ›</span></button>
         <div class="item"><span class="k">طريقة الحساب</span><span class="v">الهيئة المصرية</span></div>
       </div>
+
+      <div class="sheet tall ${S.cityOpen ? 'open' : ''}" style="margin-top:10px">
+        <div class="sheet-inner">
+          <div class="eyebrow" style="margin-bottom:10px">مدينتك</div>
+          <div class="chiprow cities">
+            ${(d.cities || []).map((c) => `<button class="chip ${c.id === d.cityId ? 'on' : ''}" data-act="city" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
+          </div>
+          <div class="hint">الأوقات بتتحسب من إحداثيات المدينة، فاختار مرة واحدة وخلاص.${g && g.isAdmin ? ' ومدينة المجموعة تحت بتظبط لوحة المجموعة والسلسلة.' : ''}</div>
+          ${g && g.isAdmin ? `
+          <div class="eyebrow" style="margin:16px 0 10px">مدينة المجموعة</div>
+          <div class="chiprow cities">
+            ${(d.cities || []).map((c) => `<button class="chip ${c.id === g.cityId ? 'on' : ''}" data-act="group-city" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
+          </div>
+          <div class="hint">دي اللي بتحسب عليها لوحة المجموعة والسلسلة، عشان تفضل واحدة للكل.</div>` : ''}
+        </div>
+      </div>
+
+      ${(d.groups || []).length > 1 ? `
+      <div class="list rise" style="--i:2;margin-top:10px">
+        <div class="eyebrow" style="margin:0 6px 8px">مجموعاتك</div>
+        ${d.groups.map((gg) => `<button class="item tap ${gg.isActive ? 'on' : ''}" data-act="switch" data-code="${gg.code}">
+          <span class="k">${esc(gg.name)}</span>
+          <span class="v num">${esc(gg.code)}${gg.isActive ? ' · الحالية' : ''}</span>
+        </button>`).join('')}
+      </div>` : ''}
+
+      ${d.me && d.me.isOwner ? `<a class="btn btn-ghost rise" style="--i:2;margin-top:10px;text-align:center;text-decoration:none" href="/owner">لوحة الموقع</a>` : ''}
 
       ${g && g.isAdmin ? `
       <div class="sheet ${S.renameOpen ? 'open' : ''}" style="margin-top:10px">
@@ -671,6 +722,31 @@
       S.justDone = null;
       return;
     }
+    if (a === 'toggleCity') {
+      S.cityOpen = !S.cityOpen;
+      renderMe(); show('me', true);
+      return;
+    }
+    if (a === 'goGroup') {
+      haptic();
+      S.screen = 'group';
+      render();
+      return;
+    }
+    if (a === 'switch') {
+      haptic();
+      await act('switch', { code: btn.dataset.code });
+      S.screen = 'today';
+      render();
+      return;
+    }
+    if (a === 'city' || a === 'group-city') {
+      haptic();
+      await act(a, { id: btn.dataset.id });
+      S.cityOpen = false;
+      renderMe(); show('me', true);
+      return;
+    }
     if (a === 'qada-done') {
       haptic('ok');
       await act('qada-done', { key: btn.dataset.key, date: btn.dataset.date || S.data.today.date });
@@ -757,6 +833,8 @@
 
   /* ---------------- boot ---------------- */
   async function boot() {
+    // عدّاد فتح الموقع: مرة عند كل تحميل صفحة، قبل الدخول كمان
+    try { fetch('/api/open', { method: 'POST', keepalive: true }).catch(() => {}); } catch (_) {}
     const params = new URLSearchParams(location.search);
     const devParam = params.get('dev');
     if (devParam) localStorage.setItem('salah.dev', devParam);

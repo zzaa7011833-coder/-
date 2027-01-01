@@ -9,6 +9,11 @@
     "test": "node test/scenario.js",
     "validate-times": "node test/validate-times.js"
   },
-  "engines": { "node": ">=18" },
-  "license": "MIT"
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "wrangler": "^4.177.0"
+  }
 }
