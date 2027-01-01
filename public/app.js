@@ -61,17 +61,21 @@
     maghrib: '<svg viewBox="0 0 24 24"><path d="M3 16h18M6.5 16a5.5 5.5 0 0 1 11 0"/><path d="M12 3v4M12 16v5M4 21l3-3M20 21l-3-3"/></svg>',
     isha: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z"/><path d="M17 4.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6L15 6.7l1.6-.6z"/></svg>',
   };
+  const CROWN = '<svg viewBox="0 0 24 24"><path d="M4 17h16l1.2-9.4-5 3.4L12 5 7.8 11 2.8 7.6 4 17z" fill="currentColor"/></svg>';
   const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 2.6c.7 2.5-.4 3.8-1.8 5.3C8.7 9.5 7.2 11.2 7.2 13.6A4.8 4.8 0 0 0 12 18.4a4.8 4.8 0 0 0 4.8-4.8c0-1.7-.7-2.9-1.6-4.1-.4.9-1 1.6-1.9 1.8.6-2.7.4-6-1.3-8.7z"/></svg>';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* ---------------- api ---------------- */
-  function qs() {
-    return S.dev ? `?dev=${encodeURIComponent(S.dev)}` : '';
+  function qs(extra) {
+    const parts = [];
+    if (extra) parts.push(extra);
+    if (S.dev) parts.push('dev=' + encodeURIComponent(S.dev));
+    return parts.length ? `?${parts.join('&')}` : '';
   }
-  async function api(path, body) {
+  async function api(path, body, extra) {
     const headers = { 'content-type': 'application/json' };
     if (tg && tg.initData) headers['x-init-data'] = tg.initData;
-    const res = await fetch(path + qs(), {
+    const res = await fetch(path + qs(extra), {
       method: body ? 'POST' : 'GET',
       headers,
       body: body ? JSON.stringify(Object.assign({ dev: S.dev }, body)) : undefined,
@@ -149,6 +153,59 @@
     if (el) el.classList.remove('open');
     oathKey = null;
   }
+  /* ---------------- تفاصيل عضو ---------------- */
+  function memberEl() {
+    let el = document.getElementById('member');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'oath';
+      el.id = 'member';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function closeMember() {
+    const el = document.getElementById('member');
+    if (el) el.classList.remove('open');
+  }
+  async function openMember(id) {
+    if (!id) return;
+    const el = memberEl();
+    el.innerHTML = '<div class="oath-card wide membercard"><div class="mloading">لحظة…</div></div>';
+    requestAnimationFrame(() => el.classList.add('open'));
+    let j = null;
+    try { j = await api('/api/member', null, 'id=' + encodeURIComponent(id)); } catch (_) { j = null; }
+    if (!j || !j.ok || !j.member) {
+      el.innerHTML = `<div class="oath-card wide membercard">
+        <div class="mloading">مش عارف أفتح التفاصيل دلوقتي</div>
+        <button class="btn btn-ghost" data-mclose="1">تمام</button></div>`;
+      return;
+    }
+    const m = j.member;
+    el.innerHTML = `
+      <div class="oath-card wide membercard">
+        <div class="mhead">
+          <span class="bav big">${esc(initials(m.name))}</span>
+          <span class="mhmid">
+            <span class="mname">${esc(m.name)}${m.me ? ' <span class="dim">(انت)</span>' : ''}</span>
+            <span class="msub">${m.count === 5 ? 'خلّص الخمسة النهارده' : `<b class="num">${m.count}</b> من ٥ النهارده`}${m.streak ? ` · سلسلة <b class="num">${m.streak}</b>` : ''}</span>
+          </span>
+        </div>
+        <div class="mlist">
+          ${m.prayers.map((p) => `
+            <div class="mrow ${p.marked ? 'on' : ''} ${p.state === 'qada' ? 'late' : ''}">
+              <span class="mri">${P_ICON[p.key] || ''}</span>
+              <span class="mrmid">
+                <span class="mrn">${esc(p.name)}</span>
+                <span class="mrt">${p.lastLabel ? 'آخر مرة: ' + esc(p.lastLabel) : 'مفيش تسجيل قبل كده'}</span>
+              </span>
+              <span class="mrv">${p.marked ? 'سجلتها' : (p.state === 'qada' ? 'قضاء' : 'لسه')}</span>
+            </div>`).join('')}
+        </div>
+        <button class="btn btn-ghost" data-mclose="1">تمام</button>
+      </div>`;
+  }
+
   /* ---------------- الكلمة قبل أول مجموعة ---------------- */
   let pledgeNext = null;
   function needsPledge() {
@@ -638,15 +695,29 @@
       </div>
 
       ${g.members.map((m, i) => `
-        <div class="member ${m.me ? 'me' : ''} rise" style="--i:${2 + i}">
-          <div class="av">${esc(initials(m.name))}</div>
-          <div class="nm">${esc(m.name)}${m.me ? ' <span class="dim">(انت)</span>' : ''}
-            <small>${m.count === 5 ? 'خلّص الخمسة النهارده 🎉' : m.streak ? 'سلسلة ' + m.streak : 'لسه مفيش سلسلة'}</small>
-          </div>
-          <div class="mini">${miniRing(m.count)}<b>${m.count}/5</b></div>
-        </div>`).join('')}
+        <button class="member ${m.me ? 'me' : ''} rise" style="--i:${2 + i}" data-act="member" data-id="${esc(m.id)}">
+          <span class="av">${esc(initials(m.name))}</span>
+          <span class="nm">${esc(m.name)}${m.me ? ' <span class="dim">(انت)</span>' : ''}
+            <small>${m.count === 5 ? 'خلّص الخمسة النهارده' : m.streak ? 'سلسلة ' + m.streak : 'لسه مفيش سلسلة'}</small>
+          </span>
+          <span class="mini">${miniRing(m.count)}<b class="num">${m.count}/5</b></span>
+          <span class="mchev"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></span>
+        </button>`).join('')}
 
-      <button class="btn btn-ghost rise" style="--i:${3 + g.members.length};margin-top:6px" data-act="share">ابعت الكود لأصحابك</button>
+      ${(g.board || []).length ? `
+      <div class="wsec">ترتيب الأسبوع</div>
+      <div class="card board rise" style="--i:${3 + g.members.length}">
+        ${g.board.map((b) => `
+          <div class="brow ${b.rank === 1 ? 'top' : ''} ${b.me ? 'me' : ''}">
+            <span class="brk">${b.rank ? (b.rank === 1 ? CROWN : `<b class="num">${b.rank}</b>`) : ''}</span>
+            <span class="bav">${esc(initials(b.name))}</span>
+            <span class="bnm">${esc(b.name)}${b.me ? ' <span class="dim">(انت)</span>' : ''}</span>
+            <span class="bpct">${b.none ? '<i>لسه</i>' : `<b class="num">${b.pct}%</b>`}</span>
+          </div>`).join('')}
+        <div class="bnote">النسبة على آخر ٧ أيام.</div>
+      </div>` : ''}
+
+      <button class="btn btn-ghost rise" style="--i:${4 + g.members.length};margin-top:6px" data-act="share">ابعت الكود لأصحابك</button>
       <div class="note">أي حد عنده الكود يقدر يدخل ويشوف يومه ويومك. المجموعات معزولة عن بعض تمامًا.</div>
     `;
   }
@@ -883,6 +954,13 @@
   }
 
   /* ---------------- events ---------------- */
+  document.addEventListener('click', (e) => {
+    const closer = e.target.closest('[data-mclose]');
+    const card = e.target.closest('.membercard');
+    const overlay = document.getElementById('member');
+    if (closer || (overlay && overlay.classList.contains('open') && !card)) closeMember();
+  });
+
   stage.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
@@ -920,6 +998,7 @@
       renderMe(); show('me', true);
       return;
     }
+    if (a === 'member') { haptic(); openMember(btn.dataset.id); return; }
     if (a === 'goGroup') {
       haptic();
       S.screen = 'group';

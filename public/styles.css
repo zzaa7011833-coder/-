@@ -480,3 +480,52 @@ body.has-tabs .stage::after{opacity:1}
   background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.4);border-radius:11px;padding:6px 11px}
 .chiprow.gswitch{margin-bottom:12px;flex-wrap:wrap}
 .chiprow.gswitch .chip{flex:0 0 calc(50% - 4px)}
+
+/* ---------- الأعضاء: دوسة تفتح التفاصيل ---------- */
+button.member{width:100%;font-family:inherit;text-align:right;color:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .18s,border-color .18s}
+button.member:active{transform:scale(.985)}
+button.member .nm{display:block}
+.mchev{flex:0 0 auto;display:grid;place-items:center;width:14px;opacity:.4}
+.mchev svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- ترتيب الأسبوع ---------- */
+.board{padding:8px 6px 8px}
+.brow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;border:1px solid transparent}
+.brow+.brow{margin-top:2px}
+.brow.me{background:rgba(124,92,255,.10);border-color:rgba(124,92,255,.28)}
+.brow.top{background:linear-gradient(180deg,rgba(245,200,107,.15),rgba(245,200,107,.04));border-color:rgba(245,200,107,.30)}
+.brk{width:22px;height:22px;flex:0 0 auto;display:grid;place-items:center;font-size:12px;color:var(--dim)}
+.brow.top .brk{color:#f5c86b}
+.brk svg{width:17px;height:17px}
+.bav{width:28px;height:28px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:12px;font-weight:700;
+  background:linear-gradient(160deg,#2a2f52,#151a2e);border:1px solid var(--stroke-2)}
+.bav.big{width:44px;height:44px;font-size:16px}
+.bnm{flex:1;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bpct{font-size:13px;color:var(--ink);flex:0 0 auto}
+.bpct i{font-style:normal;font-size:12px;color:var(--dim)}
+.bnote{font-size:11px;color:var(--dim);text-align:center;margin-top:8px}
+
+/* ---------- تفاصيل العضو ---------- */
+.membercard{max-height:84vh;overflow-y:auto;text-align:right;padding:20px 18px 16px}
+.mhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.mhmid{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mname{font-size:16.5px;font-weight:800}
+.msub{font-size:12px;color:var(--muted)}
+.msub b{color:var(--ink);font-size:13px}
+.mlist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.mrow{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:16px;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.mrow.on{background:linear-gradient(180deg,rgba(63,240,207,.10),rgba(63,240,207,.03));border-color:rgba(63,240,207,.26)}
+.mrow.late{background:rgba(255,157,107,.08);border-color:rgba(255,157,107,.24)}
+.mri{width:30px;height:30px;flex:0 0 auto;display:grid;place-items:center;border-radius:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke)}
+.mri svg{width:16px;height:16px;fill:none;stroke:#a9adc4;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mrow.on .mri svg{stroke:#3ff0cf}
+.mrmid{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.mrn{font-size:14px;font-weight:600}
+.mrt{font-size:11.5px;color:var(--dim)}
+.mrv{font-size:11.5px;font-weight:700;color:var(--dim);flex:0 0 auto}
+.mrow.on .mrv{color:#3ff0cf}
+.mrow.late .mrv{color:#ff9d6b}
+.mloading{font-size:14px;text-align:center;padding:18px 0;color:var(--muted)}
