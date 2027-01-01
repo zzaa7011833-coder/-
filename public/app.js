@@ -589,10 +589,12 @@
           let act = 'mark';
           let icon = ICONS.plus;
           let attr = '';
-          if (done) { cls = 'done'; sub = 'تم التسجيل'; icon = ICONS.check; }
-          else if (madeUp) { cls = 'done'; sub = 'قضيتها'; icon = ICONS.check; attr = `data-act="qada-done" data-date="${t.date}"`; }
+          // القضاء صلاة برضه: بتتحسب في العدد والسلسلة، والشاشة بس بتقول إنها كانت بعد الوقت
+          if (madeUp) { cls = 'done'; sub = 'قضيتها'; icon = ICONS.check; }
+          else if (done && late) { cls = 'qada'; sub = 'تم التسجيل · قضاء'; icon = ICONS.check; }
+          else if (done) { cls = 'done'; sub = 'تم التسجيل'; icon = ICONS.check; }
+          else if (!late && !open) { cls = 'locked'; sub = 'لسه ما أذّنش'; attr = 'disabled'; }
           else if (late) { cls = 'qada'; sub = 'فاتت · سجّلها قضاء'; icon = ICONS.check; attr = `data-act="qada-done" data-date="${t.date}"`; }
-          else if (!open) { cls = 'locked'; sub = 'لسه ما أذّنش'; attr = 'disabled'; }
           if (attr === 'disabled') {
             return `
           <div class="pray locked ${isNext ? 'now' : ''} rise" style="--i:${3 + i}">

@@ -69,7 +69,7 @@ const full = (at) => Object.fromEntries(P.map((k) => [k, { at, state: 'prayed' }
   marks.AAAA[today][2] = { fajr: { at: t.fajr + 60000, state: 'qada' } };
   app.db.save();
   const d2 = memberDetail(app, '1', '2');
-  check(d2.member.prayers[0].state === 'qada' && d2.member.prayers[0].marked === false, 'المتأخرة بتتقري قضاء مش مسجلة');
+  check(d2.member.prayers[0].state === 'qada' && d2.member.prayers[0].marked === true, 'المتأخرة بتتقري قضاء ومحسوبة مسجلة');
   check(d2.member.prayers[0].lastLabel !== '', 'وبرضه ليها آخر وقت');
   // نرجّعها مسجّلة عشان اختبار الترتيب يتحسب على نفس الأرقام
   marks.AAAA[today][2] = { fajr: { at: t.fajr + 60000, state: 'prayed' } };
